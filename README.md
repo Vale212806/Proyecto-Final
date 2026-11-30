@@ -1,13 +1,16 @@
 # Datapath Monociclo MIPS de 32 bits — Simulación en ModelSim
+Implementación en verilog de un procesador MIPS monociclo con Datapath completo.
 
 Esta implementación cubre las 13 instrucciones obligatorias de formatos R, I y J y los casos adicionales de `tb_Datapath`. Los módulos RTL (`Control.v`, `ALUControl.v`, `RegisterFile.v`, `ALU.v` y `DatapathCompleto.v`) implementan el *datapath* y memorias, mientras que `tb_Datapath.v` corresponde al *testbench* de simulación y verificación.
 
 Este repositorio contiene el diseño RTL en Verilog y el *testbench* de verificación del *datapath* monociclo MIPS de 32 bits (`DatapathCompleto`).
 
+
  Herramienta y versión
 
 * Herramienta: ModelSim (`vsim` / ModelSim-Altera Starter Edition, versión 2020.1 o posterior)
 * Lenguaje de descripción de hardware: Verilog HDL (con directiva `` `timescale 1ns/1ps `` en el *testbench*)
+
 
  Dependencias
 
@@ -19,6 +22,21 @@ El módulo principal y el *testbench* dependen de los siguientes archivos Verilo
 * `ALU.v` (unidad aritmético-lógica de 32 bits con señal `Zero`)
 * `DatapathCompleto.v` (integración del *datapath* monociclo, `InstrMem`, `DataMem`, `PC` y lógica combinacional/secuencial)
 * `tb_Datapath.v` (banco de pruebas que instancia `DatapathCompleto`, genera `clk` y `reset`, ejecuta 190 ns y valida los 15 casos en consola)
+
+
+  Instrucciones
+
+R        --> 'add', 'slt'
+
+I        --> 'lw', 'sw', 'slti', 'addi', 'beq', 'bne', 'bgtz'
+
+J        --> 'j'
+
+ESpecial --> 'nop'
+
+
+  Programa de prueba
+
 
  Pasos para reproducir las simulaciones
 

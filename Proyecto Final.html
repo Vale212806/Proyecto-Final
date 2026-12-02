@@ -1,0 +1,2897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Datapath Monociclo MIPS 32 bits | Reporte Técnico - CUCEI UDG</title>
+  <!-- Tipografías limpias para lectura técnica y código -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /*  VARIABLES DE COLOR Y ESTILOS BASE DEL REPORTE */
+    :root {
+      --bg-pagina: #f7f5ff;
+      --bg-tarjeta: #ffffff;
+      --bg-suave: #f1edff;
+      --borde-suave: #e2dafc;
+      --texto-principal: #1e193b;
+      --texto-secundario: #534d73;
+      --morado: #7c3aed;
+      --morado-oscuro: #5b21b6;
+      --rosa: #ec4899;
+      --menta: #0d9488;
+      --menta-claro: #ccfbf1;
+      --ambar: #d97706;
+      --ambar-claro: #fef3c7;
+      --verde-ok: #16a34a;
+      --verde-fondo: #dcfce7;
+      --sombra-card: 0 10px 28px rgba(124, 58, 237, 0.08);
+      --radio: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-pagina);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(236, 72, 153, 0.09), transparent 28%),
+        radial-gradient(circle at 88% 14%, rgba(124, 58, 237, 0.11), transparent 32%),
+        radial-gradient(circle at 50% 85%, rgba(13, 148, 136, 0.07), transparent 35%);
+      color: var(--texto-principal);
+      line-height: 1.65;
+    }
+
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* BARRA DE NAVEGACIÓN SUPERIOR STICKY */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--borde-suave);
+      padding: 0.75rem 1.5rem;
+    }
+
+    .nav-contenedor {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-marca {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--morado-oscuro);
+      text-decoration: none;
+    }
+
+    .nav-punto {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--morado), var(--rosa));
+      box-shadow: 0 0 10px rgba(236, 72, 153, 0.5);
+    }
+
+    .nav-enlaces {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-enlaces a {
+      text-decoration: none;
+      color: var(--texto-secundario);
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 0.38rem 0.68rem;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-enlaces a:hover {
+      background: var(--bg-suave);
+      color: var(--morado);
+    }
+
+    /* ENCABEZADO */
+    .hero {
+      max-width: 1220px;
+      margin: 2rem auto 1.5rem;
+      padding: 0 1.5rem;
+    }
+
+    .hero-caja {
+      background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 52%, #db2777 100%);
+      color: #ffffff;
+      border-radius: 26px;
+      padding: 2.6rem 2.4rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(124, 58, 237, 0.24);
+    }
+
+    .hero-caja::after {
+      content: "";
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      right: -80px;
+      top: -90px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-etiquetas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+    }
+
+    .pill-hero {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 3.4vw, 2.65rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.85rem;
+      max-width: 850px;
+    }
+
+    .hero p {
+      font-size: 1.03rem;
+      color: rgba(255, 255, 255, 0.92);
+      max-width: 780px;
+      margin-bottom: 1.6rem;
+    }
+
+    .hero-botones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .btn-principal {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: #ffffff;
+      color: var(--morado-oscuro);
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 0.75rem 1.35rem;
+      border-radius: 12px;
+      text-decoration: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-principal:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-secundario {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 0.72rem 1.25rem;
+      border-radius: 12px;
+      text-decoration: none;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secundario:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .hero-metricas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.9rem;
+      margin-top: 1.8rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .metrica-item strong {
+      display: block;
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .metrica-item span {
+      font-size: 0.82rem;
+      opacity: 0.88;
+    }
+
+    /* CONTENEDOR GENERAL Y SECCIONES */
+    main {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.2rem;
+    }
+
+    .seccion {
+      background: var(--bg-tarjeta);
+      border: 1px solid var(--borde-suave);
+      border-radius: var(--radio);
+      padding: 2rem;
+      box-shadow: var(--sombra-card);
+    }
+
+    .encabezado-seccion {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.35rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 2px solid var(--bg-suave);
+    }
+
+    .titulo-seccion {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--texto-principal);
+    }
+
+    .numero-sec {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--morado), var(--rosa));
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .subtitulo-sec {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--morado);
+      background: var(--bg-suave);
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+    }
+
+    /* TARJETAS DE INTEGRANTES Y APORTACIONES */
+    .grid-integrantes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card-integrante {
+      border: 1px solid var(--borde-suave);
+      border-radius: 16px;
+      padding: 1.4rem;
+      background: linear-gradient(180deg, #ffffff 0%, #faf8ff 100%);
+      transition: transform 0.22s ease, border-color 0.22s ease;
+      position: relative;
+    }
+
+    .card-integrante:hover {
+      transform: translateY(-4px);
+      border-color: var(--morado);
+    }
+
+    .avatar-fila {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      margin-bottom: 0.95rem;
+    }
+
+    .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .av-1 { background: linear-gradient(135deg, #7c3aed, #ec4899); }
+    .av-2 { background: linear-gradient(135deg, #0d9488, #3b82f6); }
+    .av-3 { background: linear-gradient(135deg, #f59e0b, #ec4899); }
+
+    .nombre-integrante {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--texto-principal);
+      line-height: 1.3;
+    }
+
+    .rol-integrante {
+      font-size: 0.8rem;
+      color: var(--morado);
+      font-weight: 700;
+      margin-top: 0.15rem;
+    }
+
+    .lista-aportes {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.9rem;
+      color: var(--texto-secundario);
+    }
+
+    .lista-aportes li::before {
+      content: "✦ ";
+      color: var(--rosa);
+      font-weight: bold;
+    }
+
+    .barra-commits {
+      margin-top: 1.25rem;
+      padding: 0.95rem 1.2rem;
+      background: var(--bg-suave);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.88rem;
+      color: var(--texto-secundario);
+    }
+
+    /* OBJETIVO Y ALCANCE */
+    .grid-objetivos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1.1rem;
+    }
+
+    .caja-obj {
+      background: var(--bg-suave);
+      border-left: 4px solid var(--morado);
+      padding: 1.1rem 1.2rem;
+      border-radius: 12px;
+    }
+
+    .caja-obj.rosa { border-left-color: var(--rosa); }
+    .caja-obj.menta { border-left-color: var(--menta); }
+
+    .caja-obj h3 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+      color: var(--texto-principal);
+    }
+
+    .caja-obj p {
+      font-size: 0.88rem;
+      color: var(--texto-secundario);
+    }
+
+    /* DIAGRAMA INTERACTIVO Y ANIMADO DEL DATAPATH */
+    .panel-controles-diagrama {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+    }
+
+    .btn-modo {
+      border: 1.5px solid var(--borde-suave);
+      background: #ffffff;
+      color: var(--texto-secundario);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-modo:hover {
+      border-color: var(--morado);
+      color: var(--morado);
+    }
+
+    .btn-modo.activo {
+      background: linear-gradient(135deg, var(--morado), var(--rosa));
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 5px 14px rgba(124, 58, 237, 0.25);
+    }
+
+    .barra-etapas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: var(--bg-suave);
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .botones-etapa {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .btn-etapa {
+      border: 1px solid var(--borde-suave);
+      background: #ffffff;
+      color: var(--texto-principal);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-etapa.activo {
+      background: var(--menta);
+      color: #ffffff;
+      border-color: var(--menta);
+    }
+
+    .contenedor-svg {
+      width: 100%;
+      overflow-x: auto;
+      background: #fdfcff;
+      border: 2px solid var(--borde-suave);
+      border-radius: 16px;
+      padding: 0.75rem;
+    }
+
+    svg#datapathSvg {
+      width: 100%;
+      min-width: 980px;
+      height: auto;
+      display: block;
+    }
+
+    /* Estilos de cables y bloques dentro del SVG */
+    .bus-cable {
+      fill: none;
+      stroke: #cbd5e1;
+      stroke-width: 2.3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease;
+    }
+
+    .bus-control {
+      fill: none;
+      stroke: #e2e8f0;
+      stroke-width: 1.8;
+      stroke-dasharray: 5 4;
+      transition: stroke 0.3s ease, opacity 0.3s ease;
+    }
+
+    @keyframes flujoDatos {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .bus-activo {
+      stroke: #7c3aed !important;
+      stroke-width: 3.6 !important;
+      stroke-dasharray: 10 8;
+      animation: flujoDatos 0.85s linear infinite;
+      opacity: 1 !important;
+    }
+
+    .bus-ctrl-activo {
+      stroke: #ec4899 !important;
+      stroke-width: 2.6 !important;
+      stroke-dasharray: 7 5;
+      animation: flujoDatos 0.95s linear infinite;
+      opacity: 1 !important;
+    }
+
+    .bus-salto-activo {
+      stroke: #0d9488 !important;
+      stroke-width: 3.6 !important;
+      stroke-dasharray: 10 8;
+      animation: flujoDatos 0.85s linear infinite;
+      opacity: 1 !important;
+    }
+
+    .bus-tenue {
+      opacity: 0.24;
+    }
+
+    .bloque-modulo {
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.3s ease;
+    }
+
+    .bloque-modulo rect, .bloque-modulo polygon, .bloque-modulo ellipse {
+      transition: stroke 0.25s ease, fill 0.25s ease, filter 0.25s ease;
+    }
+
+    .bloque-activo rect, .bloque-activo polygon, .bloque-activo ellipse {
+      stroke: #7c3aed !important;
+      stroke-width: 2.8 !important;
+      filter: drop-shadow(0 4px 10px rgba(124, 58, 237, 0.25));
+    }
+
+    .bloque-tenue {
+      opacity: 0.35;
+    }
+
+    .panel-info-flujo {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 860px) {
+      .panel-info-flujo {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tarjeta-flujo {
+      background: var(--bg-suave);
+      border-radius: 14px;
+      padding: 1.15rem 1.3rem;
+      border: 1px solid var(--borde-suave);
+    }
+
+    .tarjeta-flujo h4 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--morado-oscuro);
+      margin-bottom: 0.45rem;
+    }
+
+    .grid-senales-vivas {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 0.45rem;
+      margin-top: 0.5rem;
+    }
+
+    .chip-senal {
+      background: #ffffff;
+      border: 1px solid var(--borde-suave);
+      border-radius: 9px;
+      padding: 0.38rem 0.55rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chip-senal.on {
+      background: #f3e8ff;
+      border-color: var(--morado);
+      color: var(--morado-oscuro);
+      font-weight: 700;
+    }
+
+    /*  MÓDULOS VERILOG Y TABLAS DE CONTROL */
+    .grid-modulos {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 0.95rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .card-modulo {
+      border: 1px solid var(--borde-suave);
+      border-radius: 13px;
+      padding: 1rem 1.1rem;
+      background: #ffffff;
+      transition: all 0.2s ease;
+    }
+
+    .card-modulo:hover {
+      border-color: var(--rosa);
+      background: #fff9fc;
+    }
+
+    .archivo-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--morado);
+      background: var(--bg-suave);
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.4rem;
+    }
+
+    .card-modulo h4 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      margin-bottom: 0.3rem;
+    }
+
+    .card-modulo p {
+      font-size: 0.84rem;
+      color: var(--texto-secundario);
+    }
+
+    .tabla-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 13px;
+      border: 1px solid var(--borde-suave);
+      margin-top: 0.85rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: left;
+    }
+
+    thead {
+      background: linear-gradient(90deg, #ede9fe 0%, #fce7f3 100%);
+      color: var(--texto-principal);
+    }
+
+    th, td {
+      padding: 0.75rem 0.9rem;
+      border-bottom: 1px solid var(--borde-suave);
+    }
+
+    th {
+      font-weight: 800;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tbody tr:hover {
+      background-color: #faf8ff;
+    }
+
+    .badge-fmt {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .fmt-r { background: #ede9fe; color: #6d28d9; }
+    .fmt-i { background: #fce7f3; color: #be185d; }
+    .fmt-j { background: #ccfbf1; color: #0f766e; }
+
+    .badge-pass {
+      background: var(--verde-fondo);
+      color: var(--verde-ok);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 0.76rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    /* VISOR INTERACTIVO DE CÓDIGO VERILOG */
+    .barra-tabs-codigo {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
+    .btn-tab-codigo {
+      border: 1.5px solid var(--borde-suave);
+      background: #ffffff;
+      color: var(--texto-secundario);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-tab-codigo:hover {
+      border-color: var(--morado);
+      color: var(--morado);
+    }
+
+    .btn-tab-codigo.activo {
+      background: linear-gradient(135deg, var(--morado), var(--rosa));
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.22);
+    }
+
+    .visor-verilog-caja {
+      background: #18142c;
+      border-radius: 16px;
+      border: 1px solid #312a57;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    .visor-verilog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      padding: 0.75rem 1.15rem;
+      background: #211c3d;
+      border-bottom: 1px solid #312a57;
+    }
+
+    .visor-verilog-info {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .visor-nombre-archivo {
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .visor-autor-badge {
+      background: rgba(236, 72, 153, 0.2);
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      color: #f9a8d4;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .btn-copiar-codigo {
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.35rem 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-copiar-codigo:hover {
+      background: var(--morado);
+      border-color: var(--morado);
+      color: #ffffff;
+    }
+
+    .visor-verilog-pre {
+      padding: 1.15rem 1.25rem;
+      color: #e2e8f0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.81rem;
+      line-height: 1.58;
+      overflow-x: auto;
+      max-height: 520px;
+      overflow-y: auto;
+      tab-size: 4;
+    }
+
+    /*  FILTROS DE INSTRUCCIONES */
+    .filtros-inst {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .btn-filtro {
+      border: 1px solid var(--borde-suave);
+      background: #ffffff;
+      color: var(--texto-secundario);
+      font-weight: 700;
+      font-size: 0.83rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-filtro.activo {
+      background: var(--morado);
+      color: #ffffff;
+      border-color: var(--morado);
+    }
+
+    /* ORGANIZACIÓN DE MEMORIAS Y SIGUIENTE PC */
+    .grid-memorias {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card-mem {
+      border: 1px solid var(--borde-suave);
+      border-radius: 14px;
+      padding: 1.25rem;
+      background: #fcfbff;
+    }
+
+    .card-mem h3 {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--morado-oscuro);
+      margin-bottom: 0.5rem;
+    }
+
+    .formula-pc {
+      background: #1e193b;
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      margin-top: 0.65rem;
+      line-height: 1.55;
+    }
+
+    /* EVIDENCIAS DE MODELSIM (CONSOLA Y ONDAS EXPLICADAS)*/
+    .consola-modelsim {
+      background: #18142c;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 1.25rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.81rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      border: 1px solid #312a57;
+      margin-bottom: 1.4rem;
+    }
+
+    .consola-barra {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid #2e2752;
+      color: #a5b4fc;
+      font-size: 0.78rem;
+    }
+
+    .punto-win {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .ok-txt { color: #4ade80; font-weight: 700; }
+    .hl-txt { color: #f472b6; font-weight: 700; }
+    .info-txt { color: #38bdf8; }
+
+    .grid-ondas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card-onda {
+      border: 1px solid var(--borde-suave);
+      border-radius: 14px;
+      padding: 1.25rem;
+      background: #ffffff;
+    }
+
+    .card-onda h4 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      color: var(--texto-principal);
+    }
+
+    .onda-dibujo {
+      background: #131124;
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin: 0.65rem 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+    }
+
+    /*  PROBLEMAS Y SOLUCIONES + CONCLUSIONES INDIVIDUALES */
+    .grid-problemas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 1rem;
+    }
+
+    .card-problema {
+      border: 1px solid var(--borde-suave);
+      border-radius: 14px;
+      padding: 1.15rem;
+      background: #fffdfd;
+    }
+
+    .etiqueta-prob {
+      display: inline-block;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      margin-bottom: 0.45rem;
+    }
+
+    .etiqueta-sol {
+      display: inline-block;
+      background: var(--verde-fondo);
+      color: var(--verde-ok);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      margin-top: 0.6rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .grid-conclusiones {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card-conclusion {
+      background: linear-gradient(180deg, #faf8ff 0%, #ffffff 100%);
+      border: 1px solid var(--borde-suave);
+      border-top: 4px solid var(--morado);
+      border-radius: 14px;
+      padding: 1.3rem;
+    }
+
+    .card-conclusion:nth-child(2) { border-top-color: var(--rosa); }
+    .card-conclusion:nth-child(3) { border-top-color: var(--menta); }
+
+    .card-conclusion h4 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-conclusion p {
+      font-size: 0.89rem;
+      color: var(--texto-secundario);
+      font-style: italic;
+    }
+
+    /* PIE DE PÁGINA*/
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--texto-secundario);
+      font-size: 0.86rem;
+      border-top: 1px solid var(--borde-suave);
+      background: #ffffff;
+    }
+
+    footer a {
+      color: var(--morado);
+      font-weight: 700;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA DE NAVEGACIÓN RÁPIDA -->
+  <nav class="navbar">
+    <div class="nav-contenedor">
+      <a href="#inicio" class="nav-marca">
+        <span class="nav-punto"></span>
+        <span>MIPS32 Monociclo · CUCEI</span>
+      </a>
+      <div class="nav-enlaces">
+        <a href="#integrantes">Integrantes</a>
+        <a href="#objetivo">Objetivo</a>
+        <a href="#datapath">Datapath</a>
+        <a href="#modulos">Módulos</a>
+        <a href="#codigo-verilog">Código Verilog</a>
+        <a href="#instrucciones">13 Instrucciones</a>
+        <a href="#memorias">Memorias</a>
+        <a href="#pruebas">Pruebas y Ondas</a>
+        <a href="#problemas">Retos</a>
+        <a href="#conclusiones">Conclusiones</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- PORTADA  -->
+  <header class="hero" id="inicio">
+    <div class="hero-caja">
+      <div class="hero-etiquetas">
+        <span class="pill-hero">Universidad de Guadalajara · CUCEI</span>
+        <span class="pill-hero">Arquitectura de Computadoras · 2026B</span>
+        <span class="pill-hero">Verilog HDL + ModelSim</span>
+      </div>
+      <h1>Simulación y Análisis del Datapath Monociclo MIPS de 32 bits</h1>
+      <p>
+        Reporte técnico interactivo de la integración, control y verificación funcional de un procesador MIPS monociclo de 32 bits. Incluye recorrido dinámico de señales para formatos R, I y J, código fuente completo en Verilog, validación de las 13 instrucciones obligatorias y formas de onda comentadas.
+      </p>
+      <div class="hero-botones">
+        <a href="https://github.com/Vale212806/Proyecto-Final" target="_blank" rel="noopener noreferrer" class="btn-principal">
+          Ver Repositorio en GitHub ↗
+        </a>
+        <a href="#datapath" class="btn-secundario">
+          Explorar Datapath Dinámico ↓
+        </a>
+        <a href="#codigo-verilog" class="btn-secundario">
+          Ver Código Verilog ↓
+        </a>
+      </div>
+
+      <div class="hero-metricas">
+        <div class="metrica-item">
+          <strong>13 / 13</strong>
+          <span>Instrucciones MIPS implementadas</span>
+        </div>
+        <div class="metrica-item">
+          <strong>15 / 15 PASS</strong>
+          <span>Casos de prueba verificados</span>
+        </div>
+        <div class="metrica-item">
+          <strong>6 Archivos .v</strong>
+          <span>Diseño estructural y testbench</span>
+        </div>
+        <div class="metrica-item">
+          <strong>190 ns</strong>
+          <span>Simulación completa en ModelSim</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SECCIÓN 1: INTEGRANTES Y DISTRIBUCIÓN DE TAREAS -->
+    <section class="seccion" id="integrantes">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">1</span> Integrantes y Distribución de Trabajo</h2>
+        <span class="subtitulo-sec">Equipo de desarrollo · 2026B</span>
+      </div>
+
+      <div class="grid-integrantes">
+        <!-- Integrante 1: Diego -->
+        <article class="card-integrante">
+          <div class="avatar-fila">
+            <div class="avatar av-2">DG</div>
+            <div>
+              <div class="nombre-integrante">Diego Emmanuel García Samaniego</div>
+              <div class="rol-integrante">Control, Integración, Simulación y Documentación</div>
+            </div>
+          </div>
+          <ul class="lista-aportes">
+            <li>Implementación en Verilog de la unidad de control principal (<code>Control.v</code>) y la integración completa del procesador (<code>DatapathCompleto.v</code>).</li>
+            <li>Ejecución de la simulación en ModelSim y elaboración del documento de evidencias y formas de onda explicadas.</li>
+            <li>Redacción y actualización del archivo <code>README.md</code> en conjunto con Jessica Fabiola.</li>
+          </ul>
+        </article>
+
+        <!-- Integrante 2: Jessica Fabiola -->
+        <article class="card-integrante">
+          <div class="avatar-fila">
+            <div class="avatar av-3">JM</div>
+            <div>
+              <div class="nombre-integrante">Jessica Fabiola Montaño Padilla</div>
+              <div class="rol-integrante">Banco de Registros, Testbench y Documentación</div>
+            </div>
+          </div>
+          <ul class="lista-aportes">
+            <li>Implementación en Verilog del banco de 32 registros (<code>RegisterFile.v</code>) con protección de escritura en <code>$zero</code>.</li>
+            <li>Desarrollo del banco de pruebas completo (<code>tb_Datapath.v</code>) con los casos de verificación para los formatos R, I y J.</li>
+            <li>Redacción y actualización colaborativa del archivo <code>README.md</code> junto con Diego.</li>
+          </ul>
+        </article>
+
+        <!-- Integrante 3: Valeria -->
+        <article class="card-integrante">
+          <div class="avatar-fila">
+            <div class="avatar av-1">VB</div>
+            <div>
+              <div class="nombre-integrante">Valeria Barajas Yañez</div>
+              <div class="rol-integrante">ALU, Control de ALU y Página Web del Reporte</div>
+            </div>
+          </div>
+          <ul class="lista-aportes">
+            <li>Implementación en Verilog de la unidad aritmético-lógica (<code>ALU.v</code>) y el decodificador de operaciones (<code>ALUControl.v</code>).</li>
+            <li>Diseño, programación y publicación de la página web interactiva del reporte técnico en GitHub Pages.</li>
+            <li>Organización e integración final de archivos en el repositorio del proyecto.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="barra-commits">
+        <span>
+          <strong>Trazabilidad en GitHub:</strong> Cada módulo Verilog, el documento de evidencias, el <code>README.md</code> trabajado en conjunto por Diego y Fabiola, y la página web desarrollada por Valeria cuentan con historial verificado en el repositorio.
+        </span>
+        <a href="https://github.com/Vale212806/Proyecto-Final/commits/main" target="_blank" rel="noopener noreferrer" style="color: var(--morado); font-weight: 700; text-decoration: none;">
+          Revisar historial de commits →
+        </a>
+      </div>
+    </section>
+
+    <!--  SECCIÓN 2: OBJETIVO Y ALCANCE -->
+    <section class="seccion" id="objetivo">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">2</span> Objetivo y Alcance Técnico</h2>
+        <span class="subtitulo-sec">Arquitectura Monociclo MIPS32</span>
+      </div>
+
+      <p style="color: var(--texto-secundario); font-size: 0.96rem;">
+        Integrar y validar en lenguaje de descripción de hardware <strong>Verilog</strong> un procesador <strong>MIPS monociclo de 32 bits</strong> basado en el diseño clásico de Patterson y Hennessy, demostrando mediante simulación en <strong>ModelSim</strong> que cada instrucción completa su búsqueda, decodificación, ejecución, acceso a memoria y escritura de resultados dentro de un único ciclo de reloj (flanco positivo <code>posedge clk</code>).
+      </p>
+
+      <div class="grid-objetivos">
+        <div class="caja-obj">
+          <h3>Ruta de Datos Completa</h3>
+          <p>Interconexión coherente entre PC, memoria de instrucciones, banco de 32 registros, ALU, extensores de inmediato, memoria de datos y multiplexores de selección en <code>DatapathCompleto.v</code>.</p>
+        </div>
+        <div class="caja-obj rosa">
+          <h3>Decodificación en Dos Niveles</h3>
+          <p>Generación de señales principales en <code>Control.v</code> a partir de <code>Opcode[31:26]</code> y selección precisa de operación en <code>ALUControl.v</code> combinando <code>ALUOp</code> con <code>Funct[5:0]</code> y <code>Opcode</code>.</p>
+        </div>
+        <div class="caja-obj menta">
+          <h3>Casos Críticos Verificados</h3>
+          <p>Extensión con signo vs. extensión con ceros (bit 15 = 1), protección de escritura en <code>$zero</code>, saltos condicionales (<code>beq</code>) e incondicionales (<code>j</code>) sin delay slot.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: DIAGRAMA INTERACTIVO Y ANIMADO DEL DATAPATH -->
+    <section class="seccion" id="datapath">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">3</span> Diagrama Dinámico del Datapath MIPS 32 bits</h2>
+        <span class="subtitulo-sec">Simulador visual de rutas y buses</span>
+      </div>
+
+      <p style="color: var(--texto-secundario); font-size: 0.92rem; margin-bottom: 1rem;">
+        Selecciona un formato o instrucción para observar cómo se activan los buses de datos (morado), las señales de control (rosa) y la ruta de salto/PC (menta). También puedes avanzar etapa por etapa o hacer clic sobre cualquier módulo para ver su archivo Verilog.
+      </p>
+
+      <div class="panel-controles-diagrama" id="selectorModos">
+        <button class="btn-modo activo" data-modo="completo">Vista Completa (Todos los módulos)</button>
+        <button class="btn-modo" data-modo="tipoR">Formato R: add $t2, $t0, $t1</button>
+        <button class="btn-modo" data-modo="lw">Formato I: lw $s6, 20($zero)</button>
+        <button class="btn-modo" data-modo="sw">Formato I: sw $t0, 28($zero)</button>
+        <button class="btn-modo" data-modo="beq">Formato I: beq $t6, $t7, 1 (Tomado)</button>
+        <button class="btn-modo" data-modo="andi">Formato I: ori / andi (Bit 15 = 1)</button>
+        <button class="btn-modo" data-modo="tipoJ">Formato J: j 18 (Salto directo)</button>
+      </div>
+
+      <div class="barra-etapas">
+        <span style="font-size: 0.84rem; font-weight: 700; color: var(--morado-oscuro);">
+          Recorrido en el ciclo:
+        </span>
+        <div class="botones-etapa" id="selectorEtapas">
+          <button class="btn-etapa activo" data-etapa="all">Flujo Completo</button>
+          <button class="btn-etapa" data-etapa="IF">1. Fetch (PC → IM)</button>
+          <button class="btn-etapa" data-etapa="ID">2. Decode & Control</button>
+          <button class="btn-etapa" data-etapa="EX">3. Ejecución ALU</button>
+          <button class="btn-etapa" data-etapa="MEM">4. Memoria / Siguiente PC</button>
+          <button class="btn-etapa" data-etapa="WB">5. Write-Back (Registro)</button>
+        </div>
+      </div>
+
+      <div class="contenedor-svg">
+        <svg id="datapathSvg" viewBox="0 0 1180 650" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="flecha-gris" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+            </marker>
+            <marker id="flecha-morada" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+            </marker>
+            <marker id="flecha-rosa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ec4899" />
+            </marker>
+            <marker id="flecha-menta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488" />
+            </marker>
+          </defs>
+
+          <!-- Fondos suaves de etapas -->
+          <rect x="10" y="12" width="230" height="625" rx="14" fill="#f8f6ff" />
+          <text x="125" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#7c3aed">1. FETCH (BÚSQUEDA)</text>
+
+          <rect x="250" y="12" width="320" height="625" rx="14" fill="#fdf6fa" />
+          <text x="410" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#db2777">2. DECODE & CONTROL</text>
+
+          <rect x="580" y="12" width="250" height="625" rx="14" fill="#f8f6ff" />
+          <text x="705" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#7c3aed">3. EXECUTE (ALU)</text>
+
+          <rect x="840" y="12" width="330" height="625" rx="14" fill="#f2fbfa" />
+          <text x="1005" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#0d9488">4-5. MEMORIA, WB Y NEXT PC</text>
+
+          <!--BUSES Y CONEXIONES -->
+          <path id="w-pc-im" class="bus-cable" d="M 88 330 L 128 330" marker-end="url(#flecha-gris)" />
+          <path id="w-pc-add4" class="bus-cable" d="M 105 330 L 105 130 L 138 130" marker-end="url(#flecha-gris)" />
+          <text x="95" y="318" font-size="10" font-family="JetBrains Mono" fill="#475569">[31:0]</text>
+
+          <path id="w-4-add4" class="bus-cable" d="M 112 162 L 138 162" marker-end="url(#flecha-gris)" />
+          <text x="98" y="166" font-size="11" font-weight="700" font-family="JetBrains Mono" fill="#475569">4</text>
+
+          <path id="w-add4-branch" class="bus-cable" d="M 192 145 L 665 145" marker-end="url(#flecha-gris)" />
+          <path id="w-add4-muxpc" class="bus-cable" d="M 635 145 L 635 88 L 935 88" marker-end="url(#flecha-gris)" />
+          <path id="w-add4-jump" class="bus-cable" d="M 275 145 L 275 62 L 500 62" marker-end="url(#flecha-gris)" />
+          <text x="202" y="138" font-size="10" font-family="JetBrains Mono" fill="#0d9488">PC+4 [31:0]</text>
+
+          <path id="w-im-bus" class="bus-cable" d="M 232 330 L 268 330" />
+          <text x="235" y="320" font-size="10" font-family="JetBrains Mono" fill="#475569">[31:0]</text>
+
+          <path id="w-inst-trunk" class="bus-cable" d="M 268 85 L 268 575" />
+
+          <path id="w-inst-jump" class="bus-cable" d="M 268 85 L 340 85" marker-end="url(#flecha-gris)" />
+          <text x="274" y="80" font-size="9.5" font-family="JetBrains Mono" fill="#475569">[25:0]</text>
+          <path id="w-sl2j-concat" class="bus-cable" d="M 425 85 L 500 85" marker-end="url(#flecha-gris)" />
+          <text x="432" y="79" font-size="9.5" font-family="JetBrains Mono" fill="#0d9488">[27:0]</text>
+          <path id="w-jump-mux" class="bus-cable" d="M 595 74 L 1030 74" marker-end="url(#flecha-gris)" />
+          <text x="605" y="68" font-size="9.5" font-family="JetBrains Mono" fill="#0d9488">PCJump [31:0]</text>
+
+          <path id="w-inst-ctrl" class="bus-cable" d="M 268 195 L 345 195" marker-end="url(#flecha-gris)" />
+          <text x="274" y="189" font-size="9.5" font-family="JetBrains Mono" fill="#475569">[31:26]</text>
+
+          <path id="w-inst-rs" class="bus-cable" d="M 268 310 L 405 310" marker-end="url(#flecha-gris)" />
+          <text x="274" y="304" font-size="9.5" font-family="JetBrains Mono" fill="#475569">rs [25:21]</text>
+
+          <path id="w-inst-rt" class="bus-cable" d="M 268 355 L 405 355" marker-end="url(#flecha-gris)" />
+          <path id="w-inst-rt-mux" class="bus-cable" d="M 315 355 L 315 402 L 348 402" marker-end="url(#flecha-gris)" />
+          <text x="274" y="349" font-size="9.5" font-family="JetBrains Mono" fill="#475569">rt [20:16]</text>
+
+          <path id="w-inst-rd" class="bus-cable" d="M 268 428 L 348 428" marker-end="url(#flecha-gris)" />
+          <text x="274" y="422" font-size="9.5" font-family="JetBrains Mono" fill="#475569">rd [15:11]</text>
+
+          <path id="w-muxrd-rf" class="bus-cable" d="M 384 415 L 405 415" marker-end="url(#flecha-gris)" />
+
+          <path id="w-inst-sext" class="bus-cable" d="M 268 505 L 345 505" marker-end="url(#flecha-gris)" />
+          <path id="w-inst-zext" class="bus-cable" d="M 268 575 L 345 575" marker-end="url(#flecha-gris)" />
+          <text x="274" y="499" font-size="9.5" font-family="JetBrains Mono" fill="#475569">imm [15:0]</text>
+
+          <path id="w-sext-mux" class="bus-cable" d="M 435 505 L 472 505 L 472 522 L 485 522" marker-end="url(#flecha-gris)" />
+          <path id="w-zext-mux" class="bus-cable" d="M 435 575 L 472 575 L 472 548 L 485 548" marker-end="url(#flecha-gris)" />
+          <path id="w-ext-bus" class="bus-cable" d="M 520 535 L 595 535 L 595 405 L 622 405" marker-end="url(#flecha-gris)" />
+          <text x="526" y="528" font-size="9.5" font-family="JetBrains Mono" fill="#475569">[31:0]</text>
+
+          <path id="w-ext-sl2b" class="bus-cable" d="M 565 535 L 565 182 L 592 182" marker-end="url(#flecha-gris)" />
+          <path id="w-sl2b-addb" class="bus-cable" d="M 652 182 L 665 182" marker-end="url(#flecha-gris)" />
+          <path id="w-addb-muxpc" class="bus-cable" d="M 720 163 L 895 163 L 895 116 L 935 116" marker-end="url(#flecha-gris)" />
+
+          <path id="w-inst-funct" class="bus-cable" d="M 268 615 L 605 615 L 605 535 L 628 535" marker-end="url(#flecha-gris)" />
+          <text x="350" y="609" font-size="9.5" font-family="JetBrains Mono" fill="#475569">funct [5:0]</text>
+
+          <path id="w-rf-rd1" class="bus-cable" d="M 535 322 L 685 322" marker-end="url(#flecha-gris)" />
+          <text x="545" y="315" font-size="9.5" font-family="JetBrains Mono" fill="#475569">RD1 [31:0]</text>
+
+          <path id="w-rf-rd2" class="bus-cable" d="M 535 378 L 622 378" marker-end="url(#flecha-gris)" />
+          <path id="w-rd2-dm" class="bus-cable" d="M 588 378 L 588 455 L 865 455" marker-end="url(#flecha-gris)" />
+          <text x="542" y="371" font-size="9.5" font-family="JetBrains Mono" fill="#475569">RD2 [31:0]</text>
+
+          <path id="w-muxalu-alu" class="bus-cable" d="M 658 392 L 685 392" marker-end="url(#flecha-gris)" />
+
+          <path id="w-aluctrl-alu" class="bus-control" d="M 715 510 L 715 415" marker-end="url(#flecha-gris)" />
+          <text x="722" y="478" font-size="9.5" font-family="JetBrains Mono" fill="#ec4899">[3:0]</text>
+
+          <path id="w-alu-zero" class="bus-control" d="M 765 335 L 855 335 L 855 232 L 875 232" marker-end="url(#flecha-gris)" />
+
+          <path id="w-alu-dm" class="bus-cable" d="M 765 375 L 865 375" marker-end="url(#flecha-gris)" />
+          <path id="w-alu-muxwb" class="bus-cable" d="M 818 375 L 818 525 L 1045 525 L 1045 432 L 1062 432" marker-end="url(#flecha-gris)" />
+          <text x="772" y="368" font-size="9.5" font-family="JetBrains Mono" fill="#475569">[31:0]</text>
+
+          <path id="w-dm-muxwb" class="bus-cable" d="M 995 405 L 1062 405" marker-end="url(#flecha-gris)" />
+
+          <path id="w-wb-rf" class="bus-cable" d="M 1098 418 L 1135 418 L 1135 632 L 392 632 L 392 452 L 405 452" marker-end="url(#flecha-gris)" />
+          <text x="920" y="626" font-size="9.5" font-family="JetBrains Mono" fill="#7c3aed">WriteData [31:0]</text>
+
+          <path id="w-and-muxpc" class="bus-control" d="M 920 222 L 952 222 L 952 132" marker-end="url(#flecha-gris)" />
+          <path id="w-muxpc-muxj" class="bus-cable" d="M 970 102 L 1030 102" marker-end="url(#flecha-gris)" />
+          <path id="w-nextpc-pc" class="bus-cable" d="M 1068 88 L 1152 88 L 1152 22 L 22 22 L 22 330 L 38 330" marker-end="url(#flecha-gris)" />
+          <text x="560" y="17" font-size="9.5" font-family="JetBrains Mono" fill="#0d9488">PCNext [31:0]</text>
+
+          <path id="c-jump" class="bus-control" d="M 465 162 L 1048 162 L 1048 118" marker-end="url(#flecha-gris)" />
+          <path id="c-branch" class="bus-control" d="M 465 178 L 850 178 L 850 212 L 875 212" marker-end="url(#flecha-gris)" />
+          <path id="c-memread" class="bus-control" d="M 465 192 L 930 192 L 930 345" marker-end="url(#flecha-gris)" />
+          <path id="c-memtoreg" class="bus-control" d="M 465 204 L 1080 204 L 1080 385" marker-end="url(#flecha-gris)" />
+          <path id="c-aluop" class="bus-control" d="M 465 216 L 575 216 L 575 562 L 628 562" marker-end="url(#flecha-gris)" />
+          <path id="c-memwrite" class="bus-control" d="M 465 228 L 910 228 L 910 345" marker-end="url(#flecha-gris)" />
+          <path id="c-alusrc" class="bus-control" d="M 465 240 L 640 240 L 640 360" marker-end="url(#flecha-gris)" />
+          <path id="c-regwrite" class="bus-control" d="M 465 252 L 470 252 L 470 285" marker-end="url(#flecha-gris)" />
+          <path id="c-regdst" class="bus-control" d="M 366 258 L 366 385" marker-end="url(#flecha-gris)" />
+
+          <!-- BLOQUES DE HARDWARE (CLICABLES) -->
+          <g class="bloque-modulo" id="mod-pc" data-archivo="DatapathCompleto.v">
+            <rect x="40" y="295" width="48" height="75" rx="9" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="64" y="330" text-anchor="middle" font-size="12" font-weight="800" fill="#1e193b">PC</text>
+            <text x="64" y="346" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono" fill="#64748b">32b</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-add4" data-archivo="DatapathCompleto.v">
+            <polygon points="140,112 192,130 192,162 140,180 140,154 152,146 140,138" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="168" y="150" text-anchor="middle" font-size="11" font-weight="800" fill="#1e193b">+4</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-im" data-archivo="DatapathCompleto.v">
+            <rect x="130" y="280" width="102" height="105" rx="11" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="181" y="325" text-anchor="middle" font-size="11" font-weight="800" fill="#1e193b">Memoria de</text>
+            <text x="181" y="340" text-anchor="middle" font-size="11" font-weight="800" fill="#1e193b">Instrucciones</text>
+            <text x="181" y="362" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono" fill="#7c3aed">PC[7:2]</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-sl2j" data-archivo="DatapathCompleto.v">
+            <ellipse cx="382" cy="85" rx="42" ry="18" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="382" y="89" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e193b">Shift &lt;&lt; 2</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-jumpconcat" data-archivo="DatapathCompleto.v">
+            <rect x="502" y="50" width="92" height="46" rx="9" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.8" />
+            <text x="548" y="70" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f766e">PC+4[31:28]</text>
+            <text x="548" y="84" text-anchor="middle" font-size="9" font-family="JetBrains Mono" fill="#0f766e">|| idx || 00</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-ctrl" data-archivo="Control.v">
+            <ellipse cx="405" cy="206" rx="60" ry="52" fill="#fdf2f8" stroke="#db2777" stroke-width="2" />
+            <text x="405" y="202" text-anchor="middle" font-size="11" font-weight="800" fill="#9d174d">Unidad de</text>
+            <text x="405" y="217" text-anchor="middle" font-size="11" font-weight="800" fill="#9d174d">Control</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-muxrd" data-archivo="DatapathCompleto.v">
+            <rect x="350" y="387" width="34" height="56" rx="14" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="367" y="405" text-anchor="middle" font-size="9" font-weight="800">0</text>
+            <text x="367" y="432" text-anchor="middle" font-size="9" font-weight="800">1</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-rf" data-archivo="RegisterFile.v">
+            <rect x="407" y="287" width="128" height="178" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="471" y="365" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e193b">Banco de</text>
+            <text x="471" y="381" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e193b">Registros</text>
+            <text x="471" y="400" text-anchor="middle" font-size="9" font-family="JetBrains Mono" fill="#7c3aed">32 x 32 bits</text>
+            <text x="471" y="415" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono" fill="#64748b">$zero = 0 fijo</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-sext" data-archivo="DatapathCompleto.v">
+            <ellipse cx="390" cy="505" rx="44" ry="20" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="390" y="502" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e193b">Sign-Extend</text>
+            <text x="390" y="514" text-anchor="middle" font-size="8" font-family="JetBrains Mono" fill="#64748b">16 → 32b</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-zext" data-archivo="DatapathCompleto.v">
+            <ellipse cx="390" cy="575" rx="44" ry="20" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="390" y="572" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e193b">Zero-Extend</text>
+            <text x="390" y="584" text-anchor="middle" font-size="8" font-family="JetBrains Mono" fill="#64748b">andi / ori</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-muxext" data-archivo="DatapathCompleto.v">
+            <rect x="487" y="508" width="32" height="54" rx="13" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="503" y="525" text-anchor="middle" font-size="8.5" font-weight="800">S</text>
+            <text x="503" y="551" text-anchor="middle" font-size="8.5" font-weight="800">Z</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-sl2b" data-archivo="DatapathCompleto.v">
+            <ellipse cx="622" cy="182" rx="30" ry="17" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="622" y="186" text-anchor="middle" font-size="9" font-weight="800">&lt;&lt; 2</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-addb" data-archivo="DatapathCompleto.v">
+            <polygon points="667,130 720,148 720,180 667,198 667,172 679,164 667,156" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="695" y="168" text-anchor="middle" font-size="10" font-weight="800">Add</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-muxalu" data-archivo="DatapathCompleto.v">
+            <rect x="624" y="362" width="34" height="58" rx="14" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="641" y="381" text-anchor="middle" font-size="9" font-weight="800">0</text>
+            <text x="641" y="408" text-anchor="middle" font-size="9" font-weight="800">1</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-alu" data-archivo="ALU.v">
+            <polygon points="687,300 765,332 765,392 687,424 687,378 708,362 687,346" fill="#ffffff" stroke="#64748b" stroke-width="2.2" />
+            <text x="734" y="366" text-anchor="middle" font-size="13" font-weight="800" fill="#1e193b">ALU</text>
+            <text x="748" y="331" text-anchor="middle" font-size="8" font-family="JetBrains Mono" fill="#ec4899">Zero</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-aluctrl" data-archivo="ALUControl.v">
+            <ellipse cx="688" cy="548" rx="58" ry="34" fill="#fdf2f8" stroke="#db2777" stroke-width="2" />
+            <text x="688" y="545" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9d174d">Control de</text>
+            <text x="688" y="559" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9d174d">ALU</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-and" data-archivo="DatapathCompleto.v">
+            <path d="M 877 204 L 900 204 A 18 18 0 0 1 900 240 L 877 240 Z" fill="#ccfbf1" stroke="#0d9488" stroke-width="2" />
+            <text x="896" y="226" text-anchor="middle" font-size="9" font-weight="800" fill="#0f766e">AND</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-muxpc" data-archivo="DatapathCompleto.v">
+            <rect x="936" y="74" width="34" height="56" rx="14" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="953" y="92" text-anchor="middle" font-size="9" font-weight="800">0</text>
+            <text x="953" y="119" text-anchor="middle" font-size="9" font-weight="800">1</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-muxjump" data-archivo="DatapathCompleto.v">
+            <rect x="1032" y="60" width="34" height="56" rx="14" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="1049" y="78" text-anchor="middle" font-size="9" font-weight="800">1</text>
+            <text x="1049" y="105" text-anchor="middle" font-size="9" font-weight="800">0</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-dm" data-archivo="DatapathCompleto.v">
+            <rect x="867" y="347" width="128" height="135" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="931" y="408" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e193b">Memoria de</text>
+            <text x="931" y="424" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e193b">Datos</text>
+            <text x="931" y="444" text-anchor="middle" font-size="8.5" font-family="JetBrains Mono" fill="#0d9488">ALUResult[7:2]</text>
+          </g>
+
+          <g class="bloque-modulo" id="mod-muxwb" data-archivo="DatapathCompleto.v">
+            <rect x="1064" y="388" width="34" height="58" rx="14" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+            <text x="1081" y="407" text-anchor="middle" font-size="9" font-weight="800">1</text>
+            <text x="1081" y="434" text-anchor="middle" font-size="9" font-weight="800">0</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="panel-info-flujo">
+        <div class="tarjeta-flujo">
+          <h4 id="tituloFlujoActivo">Vista Completa del Datapath Monociclo</h4>
+          <p id="descripcionFlujoActivo" style="font-size: 0.89rem; color: var(--texto-secundario);">
+            En cada ciclo de reloj, el PC apunta a una instrucción de 32 bits. De forma simultánea se calcula <code>PC + 4</code>, se decodifica el <code>Opcode</code>, se leen los registros fuente <code>rs</code> y <code>rt</code>, se prepara el inmediato (con signo o ceros) y la ALU opera antes de actualizar memoria o registros en el flanco positivo de <code>clk</code>.
+          </p>
+          <p id="detalleModuloClic" style="margin-top: 0.65rem; font-size: 0.83rem; color: var(--morado-oscuro); font-weight: 600;">
+            Tip: Haz clic sobre cualquier bloque del diagrama para ver el detalle de su archivo Verilog.
+          </p>
+        </div>
+
+        <div class="tarjeta-flujo">
+          <h4>Estado de Señales de Control en esta Ruta</h4>
+          <div class="grid-senales-vivas" id="contenedorSenalesVivas"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4: MÓDULOS VERILOG Y TABLAS DE CONTROL -->
+    <section class="seccion" id="modulos">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">4</span> Módulos Verilog y Lógica de Control</h2>
+        <span class="subtitulo-sec">Archivos del repositorio</span>
+      </div>
+
+      <div class="grid-modulos">
+        <div class="card-modulo">
+          <span class="archivo-tag">ALU.v</span>
+          <h4>Unidad Aritmético-Lógica</h4>
+          <p>Ejecuta suma, resta, AND, OR y SLT de 32 bits a partir de <code>ALUControl</code> y activa la salida <code>Zero</code> cuando <code>Result == 32'd0</code>.</p>
+        </div>
+        <div class="card-modulo">
+          <span class="archivo-tag">ALUControl.v</span>
+          <h4>Control de la ALU</h4>
+          <p>Combina <code>ALUOp[1:0]</code> con <code>Funct[5:0]</code> y <code>Opcode[5:0]</code> para producir <code>ALUControlOut[3:0]</code>.</p>
+        </div>
+        <div class="card-modulo">
+          <span class="archivo-tag">Control.v</span>
+          <h4>Unidad de Control Principal</h4>
+          <p>Decodifica <code>Opcode[31:26]</code> y genera <code>RegDst</code>, <code>ALUSrc</code>, <code>MemtoReg</code>, <code>RegWrite</code>, <code>MemRead</code>, <code>MemWrite</code>, <code>Branch</code>, <code>Jump</code>, <code>ZeroExt</code> y <code>ALUOp</code>.</p>
+        </div>
+        <div class="card-modulo">
+          <span class="archivo-tag">RegisterFile.v</span>
+          <h4>Banco de 32 Registros</h4>
+          <p>32 registros de 32 bits (<code>$0</code>–<code>$31</code>). Lectura combinacional dual y escritura en <code>posedge clk</code> protegiendo siempre <code>$zero</code>.</p>
+        </div>
+        <div class="card-modulo">
+          <span class="archivo-tag">DatapathCompleto.v</span>
+          <h4>Integración del Datapath</h4>
+          <p>Módulo estructural principal que conecta PC, memorias de instrucciones y datos, extensores de signo/cero, sumadores, multiplexores y sub-módulos.</p>
+        </div>
+        <div class="card-modulo">
+          <span class="archivo-tag">tb_Datapath.v</span>
+          <h4>Testbench de Verificación</h4>
+          <p>Genera reloj (periodo 10 ns) y reset, ejecuta 17 ciclos activos y valida automáticamente los 15 casos de prueba con mensajes <code>PASS/FAIL</code>.</p>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: 1.2rem;">Tabla de Verdad — Unidad de Control Principal (<code>Control.v</code>)</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Instrucción / Grupo</th>
+              <th>Opcode [31:26]</th>
+              <th>RegDst</th>
+              <th>ALUSrc</th>
+              <th>MemtoReg</th>
+              <th>RegWrite</th>
+              <th>MemRead</th>
+              <th>MemWrite</th>
+              <th>Branch</th>
+              <th>Jump</th>
+              <th>ZeroExt</th>
+              <th>ALUOp</th>
+            </tr>
+          </thead>
+          <tbody class="mono">
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">Formato R (add, sub, slt, or, and)</td>
+              <td>000000</td>
+              <td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>10</td>
+            </tr>
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">addi</td>
+              <td>001000</td>
+              <td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>00</td>
+            </tr>
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">slti</td>
+              <td>001010</td>
+              <td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>11</td>
+            </tr>
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">andi</td>
+              <td>001100</td>
+              <td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>11</td>
+            </tr>
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">ori</td>
+              <td>001101</td>
+              <td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>11</td>
+            </tr>
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">lw</td>
+              <td>100011</td>
+              <td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>00</td>
+            </tr>
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">sw</td>
+              <td>101011</td>
+              <td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>00</td>
+            </tr>
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">beq</td>
+              <td>000100</td>
+              <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>01</td>
+            </tr>
+            <tr>
+              <td style="font-family: inherit; font-weight: 700;">j</td>
+              <td>000010</td>
+              <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size: 1.05rem; font-weight: 800; margin-top: 1.5rem;">Decodificación de ALU Control (<code>ALUControl.v</code>)</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>ALUOp</th>
+              <th>Instrucción</th>
+              <th>Funct / Opcode</th>
+              <th>ALUControlOut [3:0]</th>
+              <th>Operación ejecutada en ALU.v</th>
+            </tr>
+          </thead>
+          <tbody class="mono">
+            <tr>
+              <td>00</td>
+              <td style="font-family: inherit;">lw, sw, addi</td>
+              <td>—</td>
+              <td>0010</td>
+              <td style="font-family: inherit;">Suma aritmética (<code>A + B</code>)</td>
+            </tr>
+            <tr>
+              <td>01</td>
+              <td style="font-family: inherit;">beq</td>
+              <td>—</td>
+              <td>0110</td>
+              <td style="font-family: inherit;">Resta para comparación (<code>A - B</code>, activa <code>Zero</code>)</td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td style="font-family: inherit;">add (Tipo R)</td>
+              <td>Funct: 100000</td>
+              <td>0010</td>
+              <td style="font-family: inherit;">Suma de 32 bits (<code>rs + rt</code>)</td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td style="font-family: inherit;">sub (Tipo R)</td>
+              <td>Funct: 100010</td>
+              <td>0110</td>
+              <td style="font-family: inherit;">Resta de 32 bits (<code>rs - rt</code>)</td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td style="font-family: inherit;">and (Tipo R)</td>
+              <td>Funct: 100100</td>
+              <td>0000</td>
+              <td style="font-family: inherit;">AND bit a bit (<code>rs &amp; rt</code>)</td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td style="font-family: inherit;">or (Tipo R)</td>
+              <td>Funct: 100101</td>
+              <td>0001</td>
+              <td style="font-family: inherit;">OR bit a bit (<code>rs | rt</code>)</td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td style="font-family: inherit;">slt (Tipo R)</td>
+              <td>Funct: 101010</td>
+              <td>0111</td>
+              <td style="font-family: inherit;">Set on Less Than con signo (<code>$signed(rs) &lt; $signed(rt)</code>)</td>
+            </tr>
+            <tr>
+              <td>11</td>
+              <td style="font-family: inherit;">slti / andi / ori</td>
+              <td>Opcode: 001010 / 001100 / 001101</td>
+              <td>0111 / 0000 / 0001</td>
+              <td style="font-family: inherit;">Operación inmediata correspondiente (SLT, AND, OR)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 5: CÓDIGO FUENTE EN VERILOG HDL-->
+    <section class="seccion" id="codigo-verilog">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">5</span> Código Fuente en Verilog HDL</h2>
+        <span class="subtitulo-sec">6 archivos verificados en ModelSim</span>
+      </div>
+
+      <p style="color: var(--texto-secundario); font-size: 0.92rem; margin-bottom: 1rem;">
+        Selecciona cualquiera de los archivos del proyecto para inspeccionar su implementación completa en Verilog o utiliza el botón <strong>Ver todos los archivos</strong> para revisarlos de corrido.
+      </p>
+
+      <div class="barra-tabs-codigo" id="tabsCodigoVerilog">
+        <button class="btn-tab-codigo activo" data-file="DatapathCompleto.v">DatapathCompleto.v</button>
+        <button class="btn-tab-codigo" data-file="Control.v">Control.v</button>
+        <button class="btn-tab-codigo" data-file="ALUControl.v">ALUControl.v</button>
+        <button class="btn-tab-codigo" data-file="ALU.v">ALU.v</button>
+        <button class="btn-tab-codigo" data-file="RegisterFile.v">RegisterFile.v</button>
+        <button class="btn-tab-codigo" data-file="tb_Datapath.v">tb_Datapath.v</button>
+        <button class="btn-tab-codigo" data-file="TODOS">Ver todos los archivos (6)</button>
+      </div>
+
+      <div id="contenedorVisorVerilog"></div>
+    </section>
+
+    <!-- SECCIÓN 6: LAS 13 INSTRUCCIONES OBLIGATORIAS IMPLEMENTADAS -->
+    <section class="seccion" id="instrucciones">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">6</span> Set de 13 Instrucciones MIPS Implementadas</h2>
+        <span class="subtitulo-sec">5 Tipo R · 7 Tipo I · 1 Tipo J</span>
+      </div>
+
+      <div class="filtros-inst" id="filtrosInstrucciones">
+        <button class="btn-filtro activo" data-formato="ALL">Todas (13)</button>
+        <button class="btn-filtro" data-formato="R">Formato R (5)</button>
+        <button class="btn-filtro" data-formato="I">Formato I (7)</button>
+        <button class="btn-filtro" data-formato="J">Formato J (1)</button>
+      </div>
+
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Mnemónico</th>
+              <th>Formato</th>
+              <th>Sintaxis Ensamblador</th>
+              <th>Opcode (6b)</th>
+              <th>Funct (6b)</th>
+              <th>Comportamiento RTL</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpoTablaInstrucciones"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 7: ORGANIZACIÓN DE MEMORIAS Y LÓGICA DEL SIGUIENTE PC -->
+    <section class="seccion" id="memorias">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">7</span> Organización de Memorias y Siguiente PC</h2>
+        <span class="subtitulo-sec">Alineación a palabra y cálculo de saltos</span>
+      </div>
+
+      <div class="grid-memorias">
+        <div class="card-mem">
+          <h3>Memoria de Instrucciones (<code>InstrMem</code>)</h3>
+          <p style="font-size: 0.88rem; color: var(--texto-secundario);">
+            Arreglo de 64 palabras de 32 bits (<code>InstrMem[0:63]</code>). Como <code>PC</code> maneja direcciones de byte alineadas a 4, la lectura se indexa mediante <code>PC[7:2]</code> (equivalente a <code>PC / 4</code>).
+          </p>
+        </div>
+
+        <div class="card-mem">
+          <h3>Memoria de Datos y Banco de Registros</h3>
+          <p style="font-size: 0.88rem; color: var(--texto-secundario);">
+            <code>DataMem[0:63]</code> almacena palabras de 32 bits indexadas por <code>ALUResult[7:2]</code> (con precarga inicial en palabra 5 = <code>500</code> y palabra 7 = <code>609</code>). <code>RegisterFile</code> contiene 32 registros (<code>$0</code>–<code>$31</code>) donde <code>$zero</code> permanece inmutable en <code>0</code>.
+          </p>
+        </div>
+
+        <div class="card-mem">
+          <h3>Lógica de Selección del Siguiente PC</h3>
+          <p style="font-size: 0.88rem; color: var(--texto-secundario);">
+            Se implementa el modelo didáctico de salto inmediato (<strong>sin ranura de retardo</strong>):
+          </p>
+          <div class="formula-pc">
+            • Secuencial: PCPlus4 = PC + 32'd4<br/>
+            • beq tomado (Branch &amp; Zero):<br/>
+            &nbsp;&nbsp;PCBranch = PCPlus4 + (SignExtImm &lt;&lt; 2)<br/>
+            • Salto j (Jump = 1):<br/>
+            &nbsp;&nbsp;PCJump = {PCPlus4[31:28], Instr[25:0], 2'b00}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 8: PRUEBAS DE SIMULACIÓN Y EVIDENCIAS EN MODELSIM -->
+    <section class="seccion" id="pruebas">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">8</span> Tabla de Validación y Evidencias en ModelSim</h2>
+        <span class="subtitulo-sec">15 pruebas verificadas · 0 ns a 190 ns</span>
+      </div>
+
+      <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.4rem;">Tabla de Validación de las 13 Instrucciones y Casos Adicionales</h3>
+      <p style="font-size: 0.88rem; color: var(--texto-secundario); margin-bottom: 0.8rem;">
+        Cada caso fue ejecutado de forma reproducible en <code>tb_Datapath.v</code> verificando código máquina en hexadecimal, PC inicial, señales de control y comparación entre valor esperado y observado.
+      </p>
+
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Caso</th>
+              <th>Instrucción ASM</th>
+              <th>Máquina (Hex)</th>
+              <th>PC Inicial</th>
+              <th>Controles Clave</th>
+              <th>Esperado vs. Observado</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody class="mono" style="font-size: 0.8rem;">
+            <tr>
+              <td>01</td>
+              <td>add $t2, $t0, $t1</td>
+              <td>0x01095020</td>
+              <td>PC = 0</td>
+              <td>RegDst=1, ALUSrc=0, RegWr=1, ALU=0010</td>
+              <td style="font-family: inherit;">125 + 25 = <strong>150</strong> en $t2 (Obs: 150)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>02</td>
+              <td>sub $t3, $t0, $t1</td>
+              <td>0x01095822</td>
+              <td>PC = 4</td>
+              <td>RegDst=1, ALUSrc=0, RegWr=1, ALU=0110</td>
+              <td style="font-family: inherit;">125 - 25 = <strong>100</strong> en $t3 (Obs: 100)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>03</td>
+              <td>and $t4, $t0, $t1</td>
+              <td>0x01096024</td>
+              <td>PC = 8</td>
+              <td>RegDst=1, ALUSrc=0, RegWr=1, ALU=0000</td>
+              <td style="font-family: inherit;">125 &amp; 25 = <strong>25</strong> en $t4 (Obs: 25)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>04</td>
+              <td>or $t5, $t0, $t1</td>
+              <td>0x01096825</td>
+              <td>PC = 12</td>
+              <td>RegDst=1, ALUSrc=0, RegWr=1, ALU=0001</td>
+              <td style="font-family: inherit;">125 | 25 = <strong>125</strong> en $t5 (Obs: 125)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>05</td>
+              <td>slt $s0, $t1, $t0 (V)</td>
+              <td>0x0128802A</td>
+              <td>PC = 16</td>
+              <td>RegDst=1, ALUSrc=0, RegWr=1, ALU=0111</td>
+              <td style="font-family: inherit;">25 &lt; 125 es verdadero → <strong>1</strong> (Obs: 1)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>06</td>
+              <td>slt $s1, $t0, $t1 (F)</td>
+              <td>0x0109882A</td>
+              <td>PC = 20</td>
+              <td>RegDst=1, ALUSrc=0, RegWr=1, ALU=0111</td>
+              <td style="font-family: inherit;">125 &lt; 25 es falso → <strong>0</strong> (Obs: 0)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>07</td>
+              <td>addi $s2, $t1, -5</td>
+              <td>0x2132FFFB</td>
+              <td>PC = 24</td>
+              <td>RegDst=0, ALUSrc=1, RegWr=1, ALU=0010</td>
+              <td style="font-family: inherit;">Inm. negativo (-5): 25 + (-5) = <strong>20</strong> (Obs: 20)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>08</td>
+              <td>slti $s3, $t1, -1</td>
+              <td>0x2933FFFF</td>
+              <td>PC = 28</td>
+              <td>RegDst=0, ALUSrc=1, RegWr=1, ALU=0111</td>
+              <td style="font-family: inherit;">25 &lt; -1 (con signo) es falso → <strong>0</strong> (Obs: 0)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>09</td>
+              <td>ori $s4, $zero, 0x8001</td>
+              <td>0x34148001</td>
+              <td>PC = 32</td>
+              <td>RegDst=0, ALUSrc=1, ZeroExt=1, ALU=0001</td>
+              <td style="font-family: inherit;">Bit 15=1 sin extensión de signo: <strong>0x00008001</strong></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td>andi $s5, $s4, 0x8001</td>
+              <td>0x32958001</td>
+              <td>PC = 36</td>
+              <td>RegDst=0, ALUSrc=1, ZeroExt=1, ALU=0000</td>
+              <td style="font-family: inherit;">0x00008001 &amp; 0x00008001 = <strong>0x00008001</strong></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>11</td>
+              <td>add $zero, $t0, $t1</td>
+              <td>0x01090020</td>
+              <td>PC = 40</td>
+              <td>RegDst=1, RegWrite=1, WriteReg=00000</td>
+              <td style="font-family: inherit;">Intento de escritura en $zero → conserva <strong>0</strong></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>12</td>
+              <td>lw $s6, 20($zero)</td>
+              <td>0x8C160014</td>
+              <td>PC = 44</td>
+              <td>ALUSrc=1, MemRead=1, MemtoReg=1, RegWr=1</td>
+              <td style="font-family: inherit;">Dir. byte 20 → DataMem[5] = <strong>500</strong> (Obs: 500)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>13</td>
+              <td>sw $t0, 28($zero)</td>
+              <td>0xAC08001C</td>
+              <td>PC = 48</td>
+              <td>ALUSrc=1, MemWrite=1, RegWrite=0</td>
+              <td style="font-family: inherit;">Dir. byte 28 → guarda $t0 (<strong>125</strong>) en DataMem[7]</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>14</td>
+              <td>beq $t0, $t1, 1 (No)</td>
+              <td>0x11090001</td>
+              <td>PC = 52</td>
+              <td>Branch=1, ALU=0110, Zero=0, PCSrc=0</td>
+              <td style="font-family: inherit;">125 ≠ 25 → avanza a <strong>PC = 56</strong></td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+            <tr>
+              <td>15</td>
+              <td>beq $t6, $t7, 1 / j 18</td>
+              <td>0x11CF0001 / 0x08000012</td>
+              <td>PC = 56 / 64</td>
+              <td>Zero=1→PCSrc=1 / Jump=1→PCJump=0x48</td>
+              <td style="font-family: inherit;">beq salta a 64; <code>j 18</code> salta directo a <strong>PC = 72</strong> ($t8=150)</td>
+              <td><span class="badge-pass">PASS</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size: 1.05rem; font-weight: 800; margin: 1.6rem 0 0.6rem;">Evidencia en Consola (ModelSim Transcript)</h3>
+      <div class="consola-modelsim">
+        <div class="consola-barra">
+          <span class="punto-win" style="background:#ef4444;"></span>
+          <span class="punto-win" style="background:#f59e0b;"></span>
+          <span class="punto-win" style="background:#22c55e;"></span>
+          <span>ModelSim - Transcript · Simulación tb_Datapath (0 ns – 190 ns)</span>
+        </div>
+        <div>
+          <span class="info-txt"># vsim -voptargs=+acc work.tb_Datapath</span><br/>
+          <span class="info-txt"># run 190ns</span><br/>
+          # 1.  add  $t2 = 150 (esp: 150)           <span class="ok-txt">-&gt; PASS</span><br/>
+          # 2.  sub  $t3 = 100 (esp: 100)           <span class="ok-txt">-&gt; PASS</span><br/>
+          # 3.  and  $t4 = 25 (esp: 25)             <span class="ok-txt">-&gt; PASS</span><br/>
+          # 4.  or   $t5 = 125 (esp: 125)           <span class="ok-txt">-&gt; PASS</span><br/>
+          # 5.  slt(T) $s0 = 1 (esp: 1)             <span class="ok-txt">-&gt; PASS</span><br/>
+          # 6.  slt(F) $s1 = 0 (esp: 0)             <span class="ok-txt">-&gt; PASS</span><br/>
+          # 7.  addi(neg) $s2 = 20 (esp: 20)        <span class="ok-txt">-&gt; PASS</span><br/>
+          # 8.  slti(neg) $s3 = 0 (esp: 0)          <span class="ok-txt">-&gt; PASS</span><br/>
+          # 9.  ori(bit15=1) $s4 = 0x00008001       <span class="ok-txt">-&gt; PASS</span><br/>
+          # 10. andi(bit15=1) $s5 = 0x00008001      <span class="ok-txt">-&gt; PASS</span><br/>
+          # 11. Proteccion $zero = 0 (esp: 0)       <span class="ok-txt">-&gt; PASS</span><br/>
+          # 12. lw   $s6 = 500 (esp: 500)           <span class="ok-txt">-&gt; PASS</span><br/>
+          # 13. sw   Mem[7] = 125 (esp: 125)        <span class="ok-txt">-&gt; PASS</span><br/>
+          # 14. beq/j saltos ($s7) = 0 (esp: 0)     <span class="ok-txt">-&gt; PASS</span><br/>
+          # 15. Destino jump ($t8) = 150 (esp: 150) <span class="ok-txt">-&gt; PASS</span><br/>
+          <span class="hl-txt"># ** Note: $finish : tb_Datapath.v(34) | Time: 190 ns</span>
+        </div>
+      </div>
+
+      <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 0.7rem;">Análisis de Formas de Onda por Formato (Wave)</h3>
+      <div class="grid-ondas">
+        <!-- Formato R -->
+        <div class="card-onda">
+          <span class="badge-fmt fmt-r">FORMATO R · 0 ps – 55272 ps</span>
+          <h4 style="margin-top: 0.45rem;"><code>add</code> (PC = 0) → <code>sub</code> (PC = 4)</h4>
+          <div class="onda-dibujo">
+            clk      : __|‾‾‾|___|‾‾‾|___ (flanco en 15029 ps)<br/>
+            PC       : [  0  ] → [  4  ]<br/>
+            Instr    : [01095020] → [01095822]<br/>
+            ALUCtrl  : [ 0010 ] → [ 0110 ]<br/>
+            ALUResult: [ 150  ] → [ 100  ]<br/>
+            WriteReg : [01010 ] → [01011 ]
+          </div>
+          <p style="font-size: 0.86rem; color: var(--texto-secundario);">
+            Con <code>reset = 0</code> y el cursor en <strong>15029 ps</strong> sobre el flanco positivo de <code>clk</code>, en <code>PC = 0</code> se ejecuta <code>add</code> (<code>01095020</code>) con <code>ALUSrc = 0</code>, <code>RegDst = 1</code>, <code>RegWrite = 1</code> y <code>ALUControlSig = 0010</code>, obteniendo <code>ALUResult = 150</code>. Al subir el reloj, <code>PC</code> cambia a <code>4</code>, carga <code>sub</code> (<code>01095822</code>), <code>ALUControlSig</code> conmuta a <code>0110</code>, <code>ALUResult</code> pasa a <code>100</code> y <code>WriteReg</code> avanza de <code>01010</code> a <code>01011</code>.
+          </p>
+        </div>
+
+        <!-- Formato I -->
+        <div class="card-onda">
+          <span class="badge-fmt fmt-i">FORMATO I · PC = 44, 48, 52 y 56</span>
+          <h4 style="margin-top: 0.45rem;"><code>lw</code>, <code>sw</code> y <code>beq</code> (no tomado / tomado)</h4>
+          <div class="onda-dibujo">
+            PC       : [ 44 (lw) ] [ 48 (sw) ] [ 52 (beq) ] [ 56 (beq) ]<br/>
+            ALUResult: [   20    ] [   28    ] [   100    ] [    0     ]<br/>
+            MemRd/Wr : [ Rd=1    ] [ Wr=1    ] [  0 / 0   ] [  0 / 0   ]<br/>
+            Zero/PCS : [  0 / 0  ] [  0 / 0  ] [  0 / 0   ] [  1 / 1   ]
+          </div>
+          <p style="font-size: 0.86rem; color: var(--texto-secundario);">
+            En <code>PC = 44</code> (<code>8c160014</code>, <code>lw</code>), la ALU calcula la dirección efectiva <code>20</code> con <code>MemRead = 1</code>, <code>MemtoReg = 1</code> y <code>RegWrite = 1</code>. En <code>PC = 48</code> (<code>ac08001c</code>, <code>sw</code>), activa <code>MemWrite = 1</code> en la dirección <code>28</code> (<code>DataMem[7]</code>). En <code>PC = 52</code> (<code>beq</code>), <code>ALUResult = 100</code> deja <code>Zero = 0</code> (no salta); en <code>PC = 56</code> (<code>11cf0001</code>), <code>ALUResult = 0</code> activa <code>Zero = 1</code> y <code>PCSrc = 1</code>.
+          </p>
+        </div>
+
+        <!-- Formato J -->
+        <div class="card-onda">
+          <span class="badge-fmt fmt-j">FORMATO J · 137492 ps – 192764 ps</span>
+          <h4 style="margin-top: 0.45rem;"><code>j 18</code> (PC = 64 → salto directo a PC = 72)</h4>
+          <div class="onda-dibujo">
+            clk   : ___|‾‾‾‾|____ (flanco en 165000 ps)<br/>
+            PC    : [   64   ] → [   72   ] (omite 68)<br/>
+            Instr : [08000012] → [0109c020]<br/>
+            Jump  : [   1    ] → [   0    ]<br/>
+            PCJump: [00000048] (72 decimal)
+          </div>
+          <p style="font-size: 0.86rem; color: var(--texto-secundario);">
+            Con el cursor ubicado en <strong>165000 ps</strong>, en <code>PC = 64</code> se decodifica <code>j 18</code> (<code>08000012</code>), activando <code>Jump = 1</code> y construyendo <code>PCJump = 32'h00000048</code> (<code>72</code> decimal). En el flanco positivo del reloj, <code>PC</code> salta directamente a <code>72</code> sin pasar por <code>68</code> ni ejecutar ranura de retardo, continuando con <code>0109c020</code> (<code>ALUResult = 150</code>).
+          </p>
+        </div>
+      </div>
+
+      <div class="tarjeta-flujo" style="margin-top: 1.35rem;">
+        <h4>Guía de Reproducción en ModelSim</h4>
+        <p style="font-size: 0.87rem; color: var(--texto-secundario); margin-bottom: 0.55rem;">
+          Para repetir exactamente la simulación desde el estado inicial del repositorio:
+        </p>
+        <div class="formula-pc" style="margin-top: 0;">
+          1. Clonar repositorio: git clone https://github.com/Vale212806/Proyecto-Final.git<br/>
+          2. Abrir ModelSim y crear librería de trabajo: vlib work<br/>
+          3. Compilar módulos y testbench: vlog *.v<br/>
+          4. Iniciar simulación: vsim -voptargs=+acc work.tb_Datapath<br/>
+          5. Cargar señales en Wave y ejecutar: run 190ns
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 9: PROBLEMAS ENCONTRADOS Y SOLUCIONES -->
+    <section class="seccion" id="problemas">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">9</span> Problemas Encontrados y Soluciones</h2>
+        <span class="subtitulo-sec">Depuración e integración</span>
+      </div>
+
+      <div class="grid-problemas">
+        <div class="card-problema">
+          <span class="etiqueta-prob">Problema 1 · Inmediatos con bit 15 en 1</span>
+          <p style="font-size: 0.87rem; color: var(--texto-secundario);">
+            Al probar <code>ori</code> y <code>andi</code> con <code>0x8001</code>, extender con signo rellenaba los 16 bits superiores con <code>1</code>s (<code>0xFFFF8001</code>), alterando el resultado lógico.
+          </p>
+          <span class="etiqueta-sol">Solución</span>
+          <p style="font-size: 0.87rem; color: var(--texto-secundario);">
+            Se agregó la señal de control <code>ZeroExt</code> en <code>Control.v</code> para seleccionar <code>{16'b0, Instr[15:0]}</code> en <code>DatapathCompleto.v</code> cuando se ejecutan <code>andi</code> y <code>ori</code>.
+          </p>
+        </div>
+
+        <div class="card-problema">
+          <span class="etiqueta-prob">Problema 2 · Escritura accidental en $zero</span>
+          <p style="font-size: 0.87rem; color: var(--texto-secundario);">
+            Cuando una instrucción tenía como registro destino <code>rd = 5'd0</code> y <code>RegWrite = 1</code>, el banco de registros podía sobrescribir la posición 0.
+          </p>
+          <span class="etiqueta-sol">Solución</span>
+          <p style="font-size: 0.87rem; color: var(--texto-secundario);">
+            En <code>RegisterFile.v</code> se condicionó la escritura síncrona a <code>if (RegWrite &amp;&amp; (WriteReg != 5'd0))</code> y se forzó lectura constante en <code>32'd0</code> para el índice cero.
+          </p>
+        </div>
+
+        <div class="card-problema">
+          <span class="etiqueta-prob">Problema 3 · Alineación de PC y saltos sin delay slot</span>
+          <p style="font-size: 0.87rem; color: var(--texto-secundario);">
+            En las primeras pruebas de <code>beq</code> y <code>j</code>, el desplazamiento de palabras provocaba saltos desfasados por no multiplicar el offset por 4 ni indexar la memoria con <code>PC[7:2]</code>.
+          </p>
+          <span class="etiqueta-sol">Solución</span>
+          <p style="font-size: 0.87rem; color: var(--texto-secundario);">
+            Se aplicó el desplazamiento lógico <code>&lt;&lt; 2</code> tanto en <code>PCBranch</code> como en <code>PCJump</code>, tomando <code>PCPlus4</code> como base para coincidir con el modelo sin ranura de retardo.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 10: CONCLUSIONES INDIVIDUALES -->
+    <section class="seccion" id="conclusiones">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">10</span> Conclusiones Individuales</h2>
+        <span class="subtitulo-sec">Reflexión técnica por integrante</span>
+      </div>
+
+      <div class="grid-conclusiones">
+        <div class="card-conclusion">
+          <h4>Diego Emmanuel García Samaniego</h4>
+          <p>
+            "Desarrollar <code>Control.v</code> e integrar todos los bloques dentro de <code>DatapathCompleto.v</code> me permitió comprender cómo el <code>Opcode</code> coordina cada multiplexor y memoria dentro de un mismo ciclo de reloj. Al ejecutar las simulaciones en ModelSim y documentar las evidencias y formas de onda, pude verificar en tiempo real cómo se comportan los saltos condicionales, el salto directo en formato J y el cálculo de direcciones para <code>lw</code> y <code>sw</code>."
+          </p>
+        </div>
+
+        <div class="card-conclusion">
+          <h4>Jessica Fabiola Montaño Padilla</h4>
+          <p>
+            "Implementar <code>RegisterFile.v</code> y diseñar los 15 casos de prueba en <code>tb_Datapath.v</code> me ayudó a validar la importancia de proteger el registro <code>$zero</code> contra escrituras accidentales y de probar condiciones límite como números negativos o inmediatos con el bit 15 en 1. Además, estructurar junto con Diego la documentación en <code>README.md</code> permitió dejar una guía clara y reproducible del proyecto."
+          </p>
+        </div>
+
+        <div class="card-conclusion">
+          <h4>Valeria Barajas Yañez</h4>
+          <p>
+            "Programar <code>ALU.v</code> y <code>ALUControl.v</code> me permitió aterrizar cómo se combinan <code>ALUOp</code>, <code>Funct</code> y <code>Opcode</code> para ejecutar cada operación aritmética, lógica y de comparación, así como generar la bandera <code>Zero</code>. Posteriormente, diseñar y desarrollar esta página web interactiva me ayudó a representar visualmente el recorrido de cada instrucción y consolidar todo el reporte técnico del equipo."
+          </p>
+        </div>
+      </div>
+    </section>
+
+  <!-- SECCIÓN 11: DECLARACIÓN DE USO DE IA Y REFERENCIAS-->
+    <section class="seccion" id="referencias">
+      <div class="encabezado-seccion">
+        <h2 class="titulo-seccion"><span class="numero-sec">11</span> Declaración de Uso de IA y Referencias</h2>
+        <span class="subtitulo-sec">Transparencia y bibliografía</span>
+      </div>
+
+      <div class="caja-obj" style="margin-bottom: 1.25rem;">
+        <h3>Declaración de Uso de Herramientas de IA</h3>
+        <p>
+          Durante el desarrollo del proyecto se utilizó apoyo de herramientas de inteligencia artificial únicamente para mejorar el formato y la presentación visual de la documentación en el repositorio. Todos los módulos en Verilog (<code>ALU.v</code>, <code>ALUControl.v</code>, <code>Control.v</code>, <code>RegisterFile.v</code>, <code>DatapathCompleto.v</code> y <code>tb_Datapath.v</code>), las simulaciones en ModelSim y la verificación de resultados fueron realizados y validados directamente por los integrantes del equipo.
+        </p>
+      </div>
+
+      <h3 style="font-size: 1rem; font-weight: 800; margin-bottom: 0.5rem;">Referencias Bibliográficas y Documentación Base</h3>
+      <ul class="lista-aportes" style="font-size: 0.9rem;">
+        <li>
+          <strong>Patterson, D. A., &amp; Hennessy, J. L.</strong> <em>Computer Organization and Design: The Hardware/Software Interface</em>, 5.ª edición, Capítulo 4 ("The Processor"). Morgan Kaufmann.
+        </li>
+        <li>
+          <strong>MIPS Technologies, Inc.</strong> <em>MIPS® Architecture for Programmers Volume II-A: The MIPS32® Instruction Set Manual</em>, Documento MD00086, Revisión 6.06, Diciembre 2016.
+        </li>
+        <li>
+          <strong>Material del curso:</strong> <em>Seminario de Solución de Problemas de Arquitectura de Computadoras</em>, División de Electrónica y Computación, CUCEI – Universidad de Guadalajara (Calendario 2026B).
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      Proyecto Final · Arquitectura de Computadoras (2026B) · CUCEI, Universidad de Guadalajara
+    </p>
+    <p style="margin-top: 0.35rem;">
+      Repositorio oficial: <a href="https://github.com/Vale212806/Proyecto-Final" target="_blank" rel="noopener noreferrer">github.com/Vale212806/Proyecto-Final</a>
+    </p>
+  </footer>
+
+  <!-- LÓGICA INTERACTIVA EN JAVASCRIPT -->
+  <script>
+    // 1. Códigos fuente reales en Verilog HDL del proyecto
+    const archivosVerilog = {
+      "DatapathCompleto.v": {
+        autor: "Diego Emmanuel García Samaniego",
+        codigo: `module DatapathCompleto(
+    input clk,
+    input reset
+);
+    reg [31:0] PC;
+    wire [31:0] PCPlus4, PCBranch, PCJump, PCNext;
+    wire [31:0] Instr;
+    wire [31:0] ReadData1, ReadData2, WriteData, ALUResult, MemReadData;
+    wire [31:0] SignExtImm, ZeroExtImm, ExtImm, ALUSrcB;
+    wire [4:0] WriteReg;
+    wire [3:0] ALUControlSig;
+    wire RegDst, Branch, MemRead, MemtoReg, MemWrite, ALUSrc, RegWrite, Jump, ZeroExt, Zero;
+    wire [1:0] ALUOp;
+    wire PCSrc;
+
+    // Memorias indexadas por palabra (byte_addr / 4 -> bits [7:2])
+    reg [31:0] InstrMem [0:63];
+    reg [31:0] DataMem  [0:63];
+    integer k;
+
+    initial begin
+        for (k = 0; k < 64; k = k + 1) begin
+            InstrMem[k] = 32'd0;
+            DataMem[k]  = 32'd0;
+        end
+
+        // Precarga de Memoria de Datos (alineada a 4 bytes)
+        DataMem[5] = 32'd500; // Direccion de byte 20 -> palabra 5
+        DataMem[7] = 32'd609; // Direccion de byte 28 -> palabra 7
+
+        // 0  (PC=0):  add  $t2, $t0, $t1      -> 125 + 25 = 150
+        InstrMem[0]  = 32'h01095020;
+        // 1  (PC=4):  sub  $t3, $t0, $t1      -> 125 - 25 = 100
+        InstrMem[1]  = 32'h01095822;
+        // 2  (PC=8):  and  $t4, $t0, $t1      -> 125 & 25 = 25
+        InstrMem[2]  = 32'h01096024;
+        // 3  (PC=12): or   $t5, $t0, $t1      -> 125 | 25 = 125
+        InstrMem[3]  = 32'h01096825;
+        // 4  (PC=16): slt  $s0, $t1, $t0      -> 25 < 125 = 1 (Verdadero)
+        InstrMem[4]  = 32'h0128802A;
+        // 5  (PC=20): slt  $s1, $t0, $t1      -> 125 < 25 = 0 (Falso)
+        InstrMem[5]  = 32'h0109882A;
+        // 6  (PC=24): addi $s2, $t1, -5       -> 25 + (-5) = 20 (Inmediato negativo)
+        InstrMem[6]  = 32'h2132FFFB;
+        // 7  (PC=28): slti $s3, $t1, -1       -> 25 < -1 = 0 (Falso con negativo)
+        InstrMem[7]  = 32'h2933FFFF;
+        // 8  (PC=32): ori  $s4, $zero, 0x8001 -> 0x00008001 (Bit 15=1, ext. ceros)
+        InstrMem[8]  = 32'h34148001;
+        // 9  (PC=36): andi $s5, $s4, 0x8001   -> 0x00008001 (Bit 15=1, ext. ceros)
+        InstrMem[9]  = 32'h32958001;
+        // 10 (PC=40): add  $zero, $t0, $t1    -> Intento escritura en $zero (= 0)
+        InstrMem[10] = 32'h01090020;
+        // 11 (PC=44): lw   $s6, 20($zero)     -> DataMem[20/4=5] = 500
+        InstrMem[11] = 32'h8C160014;
+        // 12 (PC=48): sw   $t0, 28($zero)     -> DataMem[28/4=7] = 125
+        InstrMem[12] = 32'hAC08001C;
+        // 13 (PC=52): beq  $t0, $t1, 1        -> 125 == 25 (Falso, NO tomado -> PC=56)
+        InstrMem[13] = 32'h11090001;
+        // 14 (PC=56): beq  $t6, $t7, 1        -> 20 == 20 (Verdadero, TOMADO -> PC=64)
+        InstrMem[14] = 32'h11CF0001;
+        // 15 (PC=60): addi $s7, $zero, 99     -> Instruccion saltada por beq
+        InstrMem[15] = 32'h20170063;
+        // 16 (PC=64): j    18                 -> Salto incondicional a palabra 18 (PC=72)
+        InstrMem[16] = 32'h08000012;
+        // 17 (PC=68): addi $s7, $zero, 88     -> Instruccion saltada por j
+        InstrMem[17] = 32'h20170058;
+        // 18 (PC=72): add  $t8, $t0, $t1      -> Destino de j: 125 + 25 = 150
+        InstrMem[18] = 32'h0109C020;
+    end
+
+    // Instanciacion de modulos
+    Control ctrl(
+        .Opcode(Instr[31:26]),
+        .RegDst(RegDst),
+        .Branch(Branch),
+        .MemRead(MemRead),
+        .MemtoReg(MemtoReg),
+        .MemWrite(MemWrite),
+        .ALUSrc(ALUSrc),
+        .RegWrite(RegWrite),
+        .Jump(Jump),
+        .ZeroExt(ZeroExt),
+        .ALUOp(ALUOp)
+    );
+
+    ALUControl aluCtrl(
+        .ALUOp(ALUOp),
+        .Funct(Instr[5:0]),
+        .Opcode(Instr[31:26]),
+        .ALUControlOut(ALUControlSig)
+    );
+
+    RegisterFile rf(
+        .clk(clk),
+        .RegWrite(RegWrite),
+        .ReadReg1(Instr[25:21]),
+        .ReadReg2(Instr[20:16]),
+        .WriteReg(WriteReg),
+        .WriteData(WriteData),
+        .ReadData1(ReadData1),
+        .ReadData2(ReadData2)
+    );
+
+    ALU alu(
+        .A(ReadData1),
+        .B(ALUSrcB),
+        .ALUControl(ALUControlSig),
+        .Result(ALUResult),
+        .Zero(Zero)
+    );
+
+    // Logica combinacional del Datapath
+    assign Instr       = InstrMem[PC[7:2]];
+    assign PCPlus4     = PC + 32'd4;
+    assign SignExtImm  = {{16{Instr[15]}}, Instr[15:0]};
+    assign ZeroExtImm  = {16'b0, Instr[15:0]};
+    assign ExtImm      = ZeroExt ? ZeroExtImm : SignExtImm;
+    assign ALUSrcB     = ALUSrc ? ExtImm : ReadData2;
+    assign WriteReg    = RegDst ? Instr[15:11] : Instr[20:16];
+    assign WriteData   = MemtoReg ? MemReadData : ALUResult;
+    assign MemReadData = MemRead ? DataMem[ALUResult[7:2]] : 32'd0;
+    assign PCBranch    = PCPlus4 + (SignExtImm << 2);
+    assign PCJump      = {PCPlus4[31:28], Instr[25:0], 2'b00};
+
+    assign PCSrc  = Branch & Zero;
+    assign PCNext = Jump ? PCJump : (PCSrc ? PCBranch : PCPlus4);
+
+    // Logica secuencial (PC y escritura en DataMem)
+    always @(posedge clk or posedge reset) begin
+        if (reset)
+            PC <= 32'd0;
+        else begin
+            PC <= PCNext;
+            if (MemWrite)
+                DataMem[ALUResult[7:2]] <= ReadData2;
+        end
+    end
+endmodule`
+      },
+      "Control.v": {
+        autor: "Diego Emmanuel García Samaniego",
+        codigo: `module Control(
+    input [5:0] Opcode,
+    output reg RegDst,
+    output reg Branch,
+    output reg MemRead,
+    output reg MemtoReg,
+    output reg MemWrite,
+    output reg ALUSrc,
+    output reg RegWrite,
+    output reg Jump,
+    output reg ZeroExt,
+    output reg [1:0] ALUOp
+);
+    always @(*) begin
+        RegDst   = 1'b0;
+        ALUSrc   = 1'b0;
+        MemtoReg = 1'b0;
+        RegWrite = 1'b0;
+        MemRead  = 1'b0;
+        MemWrite = 1'b0;
+        Branch   = 1'b0;
+        Jump     = 1'b0;
+        ZeroExt  = 1'b0;
+        ALUOp    = 2'b00;
+
+        case (Opcode)
+            6'b000000: begin // Tipo R: add, sub, slt, and, or
+                RegDst   = 1'b1;
+                RegWrite = 1'b1;
+                ALUOp    = 2'b10;
+            end
+            6'b100011: begin // lw
+                ALUSrc   = 1'b1;
+                MemtoReg = 1'b1;
+                RegWrite = 1'b1;
+                MemRead  = 1'b1;
+                ALUOp    = 2'b00;
+            end
+            6'b101011: begin // sw
+                ALUSrc   = 1'b1;
+                MemWrite = 1'b1;
+                ALUOp    = 2'b00;
+            end
+            6'b000100: begin // beq
+                Branch   = 1'b1;
+                ALUOp    = 2'b01;
+            end
+            6'b001000: begin // addi (extension de signo)
+                ALUSrc   = 1'b1;
+                RegWrite = 1'b1;
+                ALUOp    = 2'b00;
+            end
+            6'b001010: begin // slti (extension de signo)
+                ALUSrc   = 1'b1;
+                RegWrite = 1'b1;
+                ALUOp    = 2'b11;
+            end
+            6'b001100: begin // andi (extension con ceros)
+                ALUSrc   = 1'b1;
+                RegWrite = 1'b1;
+                ZeroExt  = 1'b1;
+                ALUOp    = 2'b11;
+            end
+            6'b001101: begin // ori (extension con ceros)
+                ALUSrc   = 1'b1;
+                RegWrite = 1'b1;
+                ZeroExt  = 1'b1;
+                ALUOp    = 2'b11;
+            end
+            6'b000010: begin // j
+                Jump     = 1'b1;
+            end
+            default: begin
+                // Valores por defecto en 0
+            end
+        endcase
+    end
+endmodule`
+      },
+      "ALUControl.v": {
+        autor: "Valeria Barajas Yañez",
+        codigo: `module ALUControl(
+    input [1:0] ALUOp,
+    input [5:0] Funct,
+    input [5:0] Opcode,
+    output reg [3:0] ALUControlOut
+);
+    always @(*) begin
+        case (ALUOp)
+            2'b00: ALUControlOut = 4'b0010; // lw, sw, addi -> Suma
+            2'b01: ALUControlOut = 4'b0110; // beq -> Resta
+            2'b10: begin // Tipo R (decodifica)
+                case (Funct)
+                    6'b100000: ALUControlOut = 4'b0010; // add
+                    6'b100010: ALUControlOut = 4'b0110; // sub
+                    6'b100100: ALUControlOut = 4'b0000; // and
+                    6'b100101: ALUControlOut = 4'b0001; // or
+                    6'b101010: ALUControlOut = 4'b0111; // slt
+                    default:   ALUControlOut = 4'b0010;
+                endcase
+            end
+            2'b11: begin // Tipo I logicas y slti (decodifica por Opcode)
+                case (Opcode)
+                    6'b001010: ALUControlOut = 4'b0111; // slti
+                    6'b001100: ALUControlOut = 4'b0000; // andi
+                    6'b001101: ALUControlOut = 4'b0001; // ori
+                    default:   ALUControlOut = 4'b0010;
+                endcase
+            end
+            default: ALUControlOut = 4'b0010;
+        endcase
+    end
+endmodule`
+      },
+      "ALU.v": {
+        autor: "Valeria Barajas Yañez",
+        codigo: `module ALU(
+    input [31:0] A,
+    input [31:0] B,
+    input [3:0] ALUControl,
+    output reg [31:0] Result,
+    output Zero
+);
+    always @(*) begin
+        case (ALUControl)
+            4'b0000: Result = A & B;
+            4'b0001: Result = A | B;
+            4'b0010: Result = A + B;
+            4'b0110: Result = A - B;
+            4'b0111: Result = ($signed(A) < $signed(B)) ? 32'd1 : 32'd0;
+            default: Result = 32'd0;
+        endcase
+    end
+
+    assign Zero = (Result == 32'd0);
+endmodule`
+      },
+      "RegisterFile.v": {
+        autor: "Jessica Fabiola Montaño Padilla",
+        codigo: `module RegisterFile(
+    input clk,
+    input RegWrite,
+    input [4:0] ReadReg1,
+    input [4:0] ReadReg2,
+    input [4:0] WriteReg,
+    input [31:0] WriteData,
+    output [31:0] ReadData1,
+    output [31:0] ReadData2
+);
+    reg [31:0] regs [0:31];
+    integer i;
+
+    initial begin
+        for (i = 0; i < 32; i = i + 1)
+            regs[i] = 32'd0;
+
+        // Valores iniciales del banco de registros
+        regs[8]  = 32'd125; // $t0
+        regs[9]  = 32'd25;  // $t1
+        regs[10] = 32'd220; // $t2
+        regs[11] = 32'd96;  // $t3
+        regs[12] = 32'd950; // $t4
+        regs[13] = 32'd23;  // $t5
+        regs[14] = 32'd20;  // $t6
+        regs[15] = 32'd20;  // $t7
+        regs[16] = 32'd24;  // $s0
+        regs[17] = 32'd28;  // $s1
+    end
+
+    // Lectura combinacional ($0 siempre devuelve 0)
+    assign ReadData1 = (ReadReg1 == 5'd0) ? 32'd0 : regs[ReadReg1];
+    assign ReadData2 = (ReadReg2 == 5'd0) ? 32'd0 : regs[ReadReg2];
+
+    // Escritura sincrona protegiendo $0 ($zero)
+    always @(posedge clk) begin
+        if (RegWrite && (WriteReg != 5'd0))
+            regs[WriteReg] <= WriteData;
+    end
+endmodule`
+      },
+      "tb_Datapath.v": {
+        autor: "Jessica Fabiola Montaño Padilla",
+        codigo: `\`timescale 1ns/1ps
+module tb_Datapath;
+    reg clk;
+    reg reset;
+
+    DatapathCompleto dut(
+        .clk(clk),
+        .reset(reset)
+    );
+
+    initial begin
+        clk = 0;
+        reset = 1;
+        #10 reset = 0;
+        #180; // Ejecuta los 17 ciclos activos (PC=0 hasta PC=76)
+
+        $display("1.  add  $t2 = %0d (esp: 150)           -> %s", dut.rf.regs[10], (dut.rf.regs[10] == 32'd150) ? "PASS" : "FAIL");
+        $display("2.  sub  $t3 = %0d (esp: 100)           -> %s", dut.rf.regs[11], (dut.rf.regs[11] == 32'd100) ? "PASS" : "FAIL");
+        $display("3.  and  $t4 = %0d (esp: 25)            -> %s", dut.rf.regs[12], (dut.rf.regs[12] == 32'd25)  ? "PASS" : "FAIL");
+        $display("4.  or   $t5 = %0d (esp: 125)           -> %s", dut.rf.regs[13], (dut.rf.regs[13] == 32'd125) ? "PASS" : "FAIL");
+        $display("5.  slt(T) $s0 = %0d (esp: 1)           -> %s", dut.rf.regs[16], (dut.rf.regs[16] == 32'd1)   ? "PASS" : "FAIL");
+        $display("6.  slt(F) $s1 = %0d (esp: 0)           -> %s", dut.rf.regs[17], (dut.rf.regs[17] == 32'd0)   ? "PASS" : "FAIL");
+        $display("7.  addi(neg) $s2 = %0d (esp: 20)       -> %s", $signed(dut.rf.regs[18]), ($signed(dut.rf.regs[18]) == 20) ? "PASS" : "FAIL");
+        $display("8.  slti(neg) $s3 = %0d (esp: 0)        -> %s", dut.rf.regs[19], (dut.rf.regs[19] == 32'd0)   ? "PASS" : "FAIL");
+        $display("9.  ori(bit15=1) $s4 = 0x%h             -> %s", dut.rf.regs[20], (dut.rf.regs[20] == 32'h00008001) ? "PASS" : "FAIL");
+        $display("10. andi(bit15=1) $s5 = 0x%h            -> %s", dut.rf.regs[21], (dut.rf.regs[21] == 32'h00008001) ? "PASS" : "FAIL");
+        $display("11. Proteccion $zero = %0d (esp: 0)     -> %s", dut.rf.regs[0],  (dut.rf.regs[0]  == 32'd0)   ? "PASS" : "FAIL");
+        $display("12. lw   $s6 = %0d (esp: 500)           -> %s", dut.rf.regs[22], (dut.rf.regs[22] == 32'd500) ? "PASS" : "FAIL");
+        $display("13. sw   Mem[7] = %0d (esp: 125)        -> %s", dut.DataMem[7],  (dut.DataMem[7]  == 32'd125) ? "PASS" : "FAIL");
+        $display("14. beq/j saltos ($s7) = %0d (esp: 0)   -> %s", dut.rf.regs[23], (dut.rf.regs[23] == 32'd0)   ? "PASS" : "FAIL");
+        $display("15. Destino jump ($t8) = %0d (esp: 150) -> %s", dut.rf.regs[24], (dut.rf.regs[24] == 32'd150) ? "PASS" : "FAIL");
+        $finish;
+    end
+
+    always #5 clk = ~clk;
+endmodule`
+      }
+    };
+
+    const contenedorVisor = document.getElementById("contenedorVisorVerilog");
+
+    function crearTarjetaCodigo(nombreArchivo) {
+      const info = archivosVerilog[nombreArchivo];
+      const caja = document.createElement("div");
+      caja.className = "visor-verilog-caja";
+
+      const header = document.createElement("div");
+      header.className = "visor-verilog-header";
+
+      const ladoIzq = document.createElement("div");
+      ladoIzq.className = "visor-verilog-info";
+      ladoIzq.innerHTML = `
+        <span class="visor-nombre-archivo">${nombreArchivo}</span>
+        <span class="visor-autor-badge">Implementado por: ${info.autor}</span>
+      `;
+
+      const btnCopiar = document.createElement("button");
+      btnCopiar.className = "btn-copiar-codigo";
+      btnCopiar.textContent = "Copiar código";
+      btnCopiar.addEventListener("click", () => {
+        navigator.clipboard.writeText(info.codigo).then(() => {
+          btnCopiar.textContent = "¡Copiado!";
+          setTimeout(() => { btnCopiar.textContent = "Copiar código"; }, 1800);
+        });
+      });
+
+      header.appendChild(ladoIzq);
+      header.appendChild(btnCopiar);
+
+      const pre = document.createElement("pre");
+      pre.className = "visor-verilog-pre";
+      const code = document.createElement("code");
+      code.textContent = info.codigo;
+      pre.appendChild(code);
+
+      caja.appendChild(header);
+      caja.appendChild(pre);
+      return caja;
+    }
+
+    function renderizarCodigoVerilog(seleccion = "DatapathCompleto.v") {
+      contenedorVisor.innerHTML = "";
+      if (seleccion === "TODOS") {
+        Object.keys(archivosVerilog).forEach(nombre => {
+          contenedorVisor.appendChild(crearTarjetaCodigo(nombre));
+        });
+      } else {
+        contenedorVisor.appendChild(crearTarjetaCodigo(seleccion));
+      }
+    }
+
+    document.getElementById("tabsCodigoVerilog").addEventListener("click", (e) => {
+      if (!e.target.matches(".btn-tab-codigo")) return;
+      document.querySelectorAll(".btn-tab-codigo").forEach(b => b.classList.remove("activo"));
+      e.target.classList.add("activo");
+      renderizarCodigoVerilog(e.target.dataset.file);
+    });
+
+    renderizarCodigoVerilog("DatapathCompleto.v");
+
+    // 2. Catálogo de las 13 instrucciones obligatorias MIPS32
+    const instruccionesMIPS = [
+      { n: 1,  mnem: "add",  fmt: "R", sintaxis: "add $rd, $rs, $rt",   op: "000000", funct: "100000", desc: "GPR[rd] ← GPR[rs] + GPR[rt] (suma aritmética de 32 bits)" },
+      { n: 2,  mnem: "sub",  fmt: "R", sintaxis: "sub $rd, $rs, $rt",   op: "000000", funct: "100010", desc: "GPR[rd] ← GPR[rs] - GPR[rt] (resta aritmética de 32 bits)" },
+      { n: 3,  mnem: "slt",  fmt: "R", sintaxis: "slt $rd, $rs, $rt",   op: "000000", funct: "101010", desc: "GPR[rd] ← (GPR[rs] < GPR[rt]) ? 1 : 0 (comparación con signo)" },
+      { n: 4,  mnem: "or",   fmt: "R", sintaxis: "or $rd, $rs, $rt",    op: "000000", funct: "100101", desc: "GPR[rd] ← GPR[rs] | GPR[rt] (OR lógico bit a bit)" },
+      { n: 5,  mnem: "and",  fmt: "R", sintaxis: "and $rd, $rs, $rt",   op: "000000", funct: "100100", desc: "GPR[rd] ← GPR[rs] & GPR[rt] (AND lógico bit a bit)" },
+      { n: 6,  mnem: "addi", fmt: "I", sintaxis: "addi $rt, $rs, imm",  op: "001000", funct: "—",      desc: "GPR[rt] ← GPR[rs] + SignExt(imm16)" },
+      { n: 7,  mnem: "slti", fmt: "I", sintaxis: "slti $rt, $rs, imm",  op: "001010", funct: "—",      desc: "GPR[rt] ← (GPR[rs] < SignExt(imm16)) ? 1 : 0" },
+      { n: 8,  mnem: "andi", fmt: "I", sintaxis: "andi $rt, $rs, imm",  op: "001100", funct: "—",      desc: "GPR[rt] ← GPR[rs] & ZeroExt(imm16) (extensión con ceros)" },
+      { n: 9,  mnem: "ori",  fmt: "I", sintaxis: "ori $rt, $rs, imm",   op: "001101", funct: "—",      desc: "GPR[rt] ← GPR[rs] | ZeroExt(imm16) (extensión con ceros)" },
+      { n: 10, mnem: "sw",   fmt: "I", sintaxis: "sw $rt, offset($rs)", op: "101011", funct: "—",      desc: "Mem[GPR[rs] + SignExt(offset)] ← GPR[rt]" },
+      { n: 11, mnem: "lw",   fmt: "I", sintaxis: "lw $rt, offset($rs)", op: "100011", funct: "—",      desc: "GPR[rt] ← Mem[GPR[rs] + SignExt(offset)]" },
+      { n: 12, mnem: "beq",  fmt: "I", sintaxis: "beq $rs, $rt, off",   op: "000100", funct: "—",      desc: "Si GPR[rs] == GPR[rt], PC ← (PC + 4) + (SignExt(off) << 2)" },
+      { n: 13, mnem: "j",    fmt: "J", sintaxis: "j target",            op: "000010", funct: "—",      desc: "PC ← {(PC + 4)[31:28], target[25:0], 2'b00}" }
+    ];
+
+    const cuerpoTabla = document.getElementById("cuerpoTablaInstrucciones");
+
+    function renderizarTablaInstrucciones(filtro = "ALL") {
+      cuerpoTabla.innerHTML = "";
+      const filtradas = filtro === "ALL"
+        ? instruccionesMIPS
+        : instruccionesMIPS.filter(item => item.fmt === filtro);
+
+      filtradas.forEach(inst => {
+        const claseFmt = inst.fmt === "R" ? "fmt-r" : (inst.fmt === "I" ? "fmt-i" : "fmt-j");
+        const fila = document.createElement("tr");
+        fila.innerHTML = `
+          <td class="mono">${inst.n}</td>
+          <td class="mono" style="font-weight:800; color:var(--morado-oscuro);">${inst.mnem}</td>
+          <td><span class="badge-fmt ${claseFmt}">Tipo ${inst.fmt}</span></td>
+          <td class="mono">${inst.sintaxis}</td>
+          <td class="mono">${inst.op}</td>
+          <td class="mono">${inst.funct}</td>
+          <td>${inst.desc}</td>
+        `;
+        cuerpoTabla.appendChild(fila);
+      });
+    }
+
+    document.getElementById("filtrosInstrucciones").addEventListener("click", (e) => {
+      if (!e.target.matches(".btn-filtro")) return;
+      document.querySelectorAll(".btn-filtro").forEach(b => b.classList.remove("activo"));
+      e.target.classList.add("activo");
+      renderizarTablaInstrucciones(e.target.dataset.formato);
+    });
+
+    renderizarTablaInstrucciones();
+
+    // 3. Configuración dinámica del Diagrama SVG del Datapath
+    const modosDatapath = {
+      completo: {
+        titulo: "Vista Completa del Datapath Monociclo",
+        desc: "Todos los buses y unidades están visibles. Selecciona cualquier formato (R, lw, sw, beq, ori/andi o J) para animar exactamente qué cables transportan datos y hacia qué módulo se dirigen.",
+        senales: {
+          RegDst: "0/1", ALUSrc: "0/1", MemtoReg: "0/1", RegWrite: "0/1",
+          MemRead: "0/1", MemWrite: "0/1", Branch: "0/1", Jump: "0/1", ZeroExt: "0/1", ALUOp: "XX"
+        },
+        cablesDatos: [],
+        cablesCtrl: [],
+        cablesSalto: [],
+        modulos: []
+      },
+      tipoR: {
+        titulo: "Recorrido Formato R — Ejemplo: add $t2, $t0, $t1 (PC = 0)",
+        desc: "Toma los registros fuente rs ($t0) y rt ($t1) de RegisterFile.v. ALUSrc=0 envía RD2 a ALU.v, ALUControl.v genera 0010 para realizar la suma (ALUResult=150), MemtoReg=0 selecciona la salida de la ALU y RegDst=1 escribe el resultado en rd ($t2).",
+        senales: {
+          RegDst: "1", ALUSrc: "0", MemtoReg: "0", RegWrite: "1",
+          MemRead: "0", MemWrite: "0", Branch: "0", Jump: "0", ZeroExt: "0", ALUOp: "10"
+        },
+        etapas: {
+          IF: ["w-pc-im", "w-pc-add4", "w-4-add4", "w-im-bus", "w-inst-trunk"],
+          ID: ["w-inst-ctrl", "w-inst-rs", "w-inst-rt", "w-inst-rd", "w-muxrd-rf", "w-inst-funct"],
+          EX: ["w-rf-rd1", "w-rf-rd2", "w-muxalu-alu"],
+          MEM: ["w-add4-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+          WB: ["w-alu-muxwb", "w-wb-rf"]
+        },
+        cablesDatos: [
+          "w-pc-im", "w-im-bus", "w-inst-trunk", "w-inst-ctrl", "w-inst-rs", "w-inst-rt",
+          "w-inst-rd", "w-muxrd-rf", "w-inst-funct", "w-rf-rd1", "w-rf-rd2", "w-muxalu-alu",
+          "w-alu-muxwb", "w-wb-rf"
+        ],
+        cablesCtrl: ["c-regdst", "c-regwrite", "c-alusrc", "c-aluop", "w-aluctrl-alu", "c-memtoreg"],
+        cablesSalto: ["w-pc-add4", "w-4-add4", "w-add4-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+        modulos: ["mod-pc", "mod-add4", "mod-im", "mod-ctrl", "mod-muxrd", "mod-rf", "mod-muxalu", "mod-aluctrl", "mod-alu", "mod-muxwb", "mod-muxpc", "mod-muxjump"]
+      },
+      lw: {
+        titulo: "Recorrido Formato I (Carga) — Ejemplo: lw $s6, 20($zero) (PC = 44)",
+        desc: "Lee el registro base rs ($zero = 0) y extiende con signo el desplazamiento 20. Con ALUSrc=1, ALU.v suma 0 + 20 = 20 para direccionar DataMem[5]. MemRead=1 lee el dato (500), MemtoReg=1 lo envía al Mux de escritura y RegDst=0 lo guarda en rt ($s6).",
+        senales: {
+          RegDst: "0", ALUSrc: "1", MemtoReg: "1", RegWrite: "1",
+          MemRead: "1", MemWrite: "0", Branch: "0", Jump: "0", ZeroExt: "0", ALUOp: "00"
+        },
+        etapas: {
+          IF: ["w-pc-im", "w-pc-add4", "w-4-add4", "w-im-bus", "w-inst-trunk"],
+          ID: ["w-inst-ctrl", "w-inst-rs", "w-inst-rt-mux", "w-muxrd-rf", "w-inst-sext", "w-sext-mux"],
+          EX: ["w-rf-rd1", "w-ext-bus", "w-muxalu-alu"],
+          MEM: ["w-alu-dm", "w-add4-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+          WB: ["w-dm-muxwb", "w-wb-rf"]
+        },
+        cablesDatos: [
+          "w-pc-im", "w-im-bus", "w-inst-trunk", "w-inst-ctrl", "w-inst-rs", "w-inst-rt-mux",
+          "w-muxrd-rf", "w-inst-sext", "w-sext-mux", "w-ext-bus", "w-rf-rd1", "w-muxalu-alu",
+          "w-alu-dm", "w-dm-muxwb", "w-wb-rf"
+        ],
+        cablesCtrl: ["c-regdst", "c-regwrite", "c-alusrc", "c-aluop", "w-aluctrl-alu", "c-memread", "c-memtoreg"],
+        cablesSalto: ["w-pc-add4", "w-4-add4", "w-add4-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+        modulos: ["mod-pc", "mod-add4", "mod-im", "mod-ctrl", "mod-muxrd", "mod-rf", "mod-sext", "mod-muxext", "mod-muxalu", "mod-aluctrl", "mod-alu", "mod-dm", "mod-muxwb", "mod-muxpc", "mod-muxjump"]
+      },
+      sw: {
+        titulo: "Recorrido Formato I (Guardado) — Ejemplo: sw $t0, 28($zero) (PC = 48)",
+        desc: "Calcula la dirección efectiva en ALU.v sumando base ($zero) + desplazamiento con signo (28). Simultáneamente, el dato leído en RD2 ($t0 = 125) viaja directo a DataMem[7]. MemWrite=1 guarda la palabra y RegWrite=0 evita modificar registros.",
+        senales: {
+          RegDst: "0", ALUSrc: "1", MemtoReg: "0", RegWrite: "0",
+          MemRead: "0", MemWrite: "1", Branch: "0", Jump: "0", ZeroExt: "0", ALUOp: "00"
+        },
+        etapas: {
+          IF: ["w-pc-im", "w-pc-add4", "w-4-add4", "w-im-bus", "w-inst-trunk"],
+          ID: ["w-inst-ctrl", "w-inst-rs", "w-inst-rt", "w-inst-sext", "w-sext-mux"],
+          EX: ["w-rf-rd1", "w-ext-bus", "w-muxalu-alu", "w-rd2-dm"],
+          MEM: ["w-alu-dm", "w-add4-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+          WB: []
+        },
+        cablesDatos: [
+          "w-pc-im", "w-im-bus", "w-inst-trunk", "w-inst-ctrl", "w-inst-rs", "w-inst-rt",
+          "w-inst-sext", "w-sext-mux", "w-ext-bus", "w-rf-rd1", "w-muxalu-alu", "w-rd2-dm", "w-alu-dm"
+        ],
+        cablesCtrl: ["c-alusrc", "c-aluop", "w-aluctrl-alu", "c-memwrite"],
+        cablesSalto: ["w-pc-add4", "w-4-add4", "w-add4-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+        modulos: ["mod-pc", "mod-add4", "mod-im", "mod-ctrl", "mod-rf", "mod-sext", "mod-muxext", "mod-muxalu", "mod-aluctrl", "mod-alu", "mod-dm", "mod-muxpc", "mod-muxjump"]
+      },
+      beq: {
+        titulo: "Recorrido Formato I (Salto Condicional) — Ejemplo: beq $t6, $t7, 1 (PC = 56)",
+        desc: "ALU.v resta RD1 - RD2 (ALUControlSig=0110). Como ambos registros valen 20, ALUResult=0 y se activa Zero=1. La compuerta AND (Branch & Zero = 1) conmuta PCSrc a 1, cargando en PC el destino (PC+4) + (SignExt(1) << 2) = 64.",
+        senales: {
+          RegDst: "0", ALUSrc: "0", MemtoReg: "0", RegWrite: "0",
+          MemRead: "0", MemWrite: "0", Branch: "1", Jump: "0", ZeroExt: "0", ALUOp: "01"
+        },
+        etapas: {
+          IF: ["w-pc-im", "w-pc-add4", "w-4-add4", "w-im-bus", "w-inst-trunk"],
+          ID: ["w-inst-ctrl", "w-inst-rs", "w-inst-rt", "w-inst-sext", "w-sext-mux"],
+          EX: ["w-rf-rd1", "w-rf-rd2", "w-muxalu-alu", "w-ext-sl2b", "w-sl2b-addb", "w-add4-branch"],
+          MEM: ["w-addb-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+          WB: []
+        },
+        cablesDatos: [
+          "w-pc-im", "w-im-bus", "w-inst-trunk", "w-inst-ctrl", "w-inst-rs", "w-inst-rt",
+          "w-inst-sext", "w-sext-mux", "w-rf-rd1", "w-rf-rd2", "w-muxalu-alu"
+        ],
+        cablesCtrl: ["c-branch", "c-alusrc", "c-aluop", "w-aluctrl-alu", "w-alu-zero", "w-and-muxpc"],
+        cablesSalto: ["w-pc-add4", "w-4-add4", "w-add4-branch", "w-ext-sl2b", "w-sl2b-addb", "w-addb-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+        modulos: ["mod-pc", "mod-add4", "mod-im", "mod-ctrl", "mod-rf", "mod-sext", "mod-muxext", "mod-sl2b", "mod-addb", "mod-muxalu", "mod-aluctrl", "mod-alu", "mod-and", "mod-muxpc", "mod-muxjump"]
+      },
+      andi: {
+        titulo: "Recorrido Formato I Lógico — Ejemplo: ori / andi con 0x8001 (Bit 15 = 1)",
+        desc: "A diferencia de addi o lw, ori y andi activan ZeroExt=1 para rellenar los 16 bits superiores con ceros (0x00008001 en vez de 0xFFFF8001). ALU.v aplica la operación lógica y escribe el resultado en rt con RegDst=0.",
+        senales: {
+          RegDst: "0", ALUSrc: "1", MemtoReg: "0", RegWrite: "1",
+          MemRead: "0", MemWrite: "0", Branch: "0", Jump: "0", ZeroExt: "1", ALUOp: "11"
+        },
+        etapas: {
+          IF: ["w-pc-im", "w-pc-add4", "w-4-add4", "w-im-bus", "w-inst-trunk"],
+          ID: ["w-inst-ctrl", "w-inst-rs", "w-inst-rt-mux", "w-muxrd-rf", "w-inst-zext", "w-zext-mux"],
+          EX: ["w-rf-rd1", "w-ext-bus", "w-muxalu-alu"],
+          MEM: ["w-add4-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+          WB: ["w-alu-muxwb", "w-wb-rf"]
+        },
+        cablesDatos: [
+          "w-pc-im", "w-im-bus", "w-inst-trunk", "w-inst-ctrl", "w-inst-rs", "w-inst-rt-mux",
+          "w-muxrd-rf", "w-inst-zext", "w-zext-mux", "w-ext-bus", "w-rf-rd1", "w-muxalu-alu",
+          "w-alu-muxwb", "w-wb-rf"
+        ],
+        cablesCtrl: ["c-regdst", "c-regwrite", "c-alusrc", "c-aluop", "w-aluctrl-alu", "c-memtoreg"],
+        cablesSalto: ["w-pc-add4", "w-4-add4", "w-add4-muxpc", "w-muxpc-muxj", "w-nextpc-pc"],
+        modulos: ["mod-pc", "mod-add4", "mod-im", "mod-ctrl", "mod-muxrd", "mod-rf", "mod-zext", "mod-muxext", "mod-muxalu", "mod-aluctrl", "mod-alu", "mod-muxwb", "mod-muxpc", "mod-muxjump"]
+      },
+      tipoJ: {
+        titulo: "Recorrido Formato J — Ejemplo: j 18 (PC = 64 salta directo a PC = 72)",
+        desc: "Toma los 26 bits inferiores de la instrucción (0x0000012), los desplaza 2 bits a la izquierda (28 bits = 0x0000048) y los concatena con PCPlus4[31:28]. Al activarse Jump=1, PCNext toma PCJump (0x00000048 = 72) y actualiza PC en el siguiente flanco.",
+        senales: {
+          RegDst: "0", ALUSrc: "0", MemtoReg: "0", RegWrite: "0",
+          MemRead: "0", MemWrite: "0", Branch: "0", Jump: "1", ZeroExt: "0", ALUOp: "00"
+        },
+        etapas: {
+          IF: ["w-pc-im", "w-pc-add4", "w-4-add4", "w-im-bus", "w-inst-trunk"],
+          ID: ["w-inst-ctrl", "w-inst-jump", "w-sl2j-concat", "w-add4-jump"],
+          EX: [],
+          MEM: ["w-jump-mux", "w-nextpc-pc"],
+          WB: []
+        },
+        cablesDatos: ["w-pc-im", "w-im-bus", "w-inst-trunk", "w-inst-ctrl", "w-inst-jump"],
+        cablesCtrl: ["c-jump"],
+        cablesSalto: ["w-pc-add4", "w-4-add4", "w-add4-jump", "w-sl2j-concat", "w-jump-mux", "w-nextpc-pc"],
+        modulos: ["mod-pc", "mod-add4", "mod-im", "mod-ctrl", "mod-sl2j", "mod-jumpconcat", "mod-muxjump"]
+      }
+    };
+
+    const infoModulos = {
+      "Control.v": "Control.v: Decodifica Opcode[31:26] y genera RegDst, Branch, MemRead, MemtoReg, MemWrite, ALUSrc, RegWrite, Jump, ZeroExt y ALUOp.",
+      "RegisterFile.v": "RegisterFile.v: Banco de 32 registros de 32 bits. Garantiza que $zero siempre valga 0 descartando escrituras en el índice 0.",
+      "ALUControl.v": "ALUControl.v: Traduce ALUOp[1:0], Funct[5:0] y Opcode[5:0] en la señal de 4 bits ALUControlOut.",
+      "ALU.v": "ALU.v: Ejecuta suma, resta, AND, OR y SLT de 32 bits, además de generar la bandera Zero cuando Result es cero.",
+      "DatapathCompleto.v": "DatapathCompleto.v: Módulo estructural principal que interconecta PC, InstrMem, DataMem, extensores, sumadores, multiplexores y los sub-módulos."
+    };
+
+    let modoActual = "completo";
+    let etapaActual = "all";
+
+    function actualizarDiagrama() {
+      const cfg = modosDatapath[modoActual];
+      document.getElementById("tituloFlujoActivo").textContent = cfg.titulo;
+      document.getElementById("descripcionFlujoActivo").textContent = cfg.desc;
+
+      const contSenales = document.getElementById("contenedorSenalesVivas");
+      contSenales.innerHTML = "";
+      Object.entries(cfg.senales).forEach(([nombre, valor]) => {
+        const div = document.createElement("div");
+        div.className = "chip-senal" + (valor === "1" || valor === "10" || valor === "01" || valor === "11" ? " on" : "");
+        div.innerHTML = `<span>${nombre}</span><strong>${valor}</strong>`;
+        contSenales.appendChild(div);
+      });
+
+      document.querySelectorAll(".bus-cable, .bus-control").forEach(el => {
+        el.classList.remove("bus-activo", "bus-ctrl-activo", "bus-salto-activo", "bus-tenue");
+      });
+      document.querySelectorAll(".bloque-modulo").forEach(el => {
+        el.classList.remove("bloque-activo", "bloque-tenue");
+      });
+
+      if (modoActual === "completo") return;
+
+      document.querySelectorAll(".bus-cable, .bus-control").forEach(el => el.classList.add("bus-tenue"));
+      document.querySelectorAll(".bloque-modulo").forEach(el => el.classList.add("bloque-tenue"));
+
+      const filtroEtapa = etapaActual !== "all" && cfg.etapas ? cfg.etapas[etapaActual] : null;
+
+      cfg.cablesDatos.forEach(id => {
+        if (!filtroEtapa || filtroEtapa.includes(id)) {
+          const el = document.getElementById(id);
+          if (el) { el.classList.remove("bus-tenue"); el.classList.add("bus-activo"); }
+        }
+      });
+
+      cfg.cablesCtrl.forEach(id => {
+        if (etapaActual === "all" || etapaActual === "ID" || etapaActual === "EX" || etapaActual === "MEM") {
+          const el = document.getElementById(id);
+          if (el) { el.classList.remove("bus-tenue"); el.classList.add("bus-ctrl-activo"); }
+        }
+      });
+
+      cfg.cablesSalto.forEach(id => {
+        if (!filtroEtapa || filtroEtapa.includes(id)) {
+          const el = document.getElementById(id);
+          if (el) { el.classList.remove("bus-tenue"); el.classList.add("bus-salto-activo"); }
+        }
+      });
+
+      cfg.modulos.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.classList.remove("bloque-tenue"); el.classList.add("bloque-activo"); }
+      });
+    }
+
+    document.getElementById("selectorModos").addEventListener("click", (e) => {
+      if (!e.target.matches(".btn-modo")) return;
+      document.querySelectorAll(".btn-modo").forEach(b => b.classList.remove("activo"));
+      e.target.classList.add("activo");
+      modoActual = e.target.dataset.modo;
+      etapaActual = "all";
+      document.querySelectorAll(".btn-etapa").forEach(b => b.classList.remove("activo"));
+      document.querySelector('.btn-etapa[data-etapa="all"]').classList.add("activo");
+      actualizarDiagrama();
+    });
+
+    document.getElementById("selectorEtapas").addEventListener("click", (e) => {
+      if (!e.target.matches(".btn-etapa")) return;
+      document.querySelectorAll(".btn-etapa").forEach(b => b.classList.remove("activo"));
+      e.target.classList.add("activo");
+      etapaActual = e.target.dataset.etapa;
+      if (modoActual === "completo" && etapaActual !== "all") {
+        modoActual = "tipoR";
+        document.querySelectorAll(".btn-modo").forEach(b => b.classList.remove("activo"));
+        document.querySelector('.btn-modo[data-modo="tipoR"]').classList.add("activo");
+      }
+      actualizarDiagrama();
+    });
+
+    document.querySelectorAll(".bloque-modulo").forEach(bloque => {
+      bloque.addEventListener("click", () => {
+        const archivo = bloque.dataset.archivo;
+        document.getElementById("detalleModuloClic").textContent =
+          infoModulos[archivo] || `Módulo seleccionado: ${archivo}`;
+      });
+    });
+
+    actualizarDiagrama();
+  </script>
+</body>
+</html>

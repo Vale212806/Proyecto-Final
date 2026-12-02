@@ -1,0 +1,7 @@
+Conclusión personal
+
+Al principio me costó mucho entender cómo se conectaba todo, sobre todo la Unidad de Control con la ALU y cómo el PC decidía a dónde saltar con las instrucciones beq, bne, bgtz y j, pero cuando vimos que en el testbench nos salieron los 15 PASS, todo tuvo sentido.
+
+Mi parte fue el banco de registros, y ahí entendí lo importante que es que los 32 registros guarden bien los valores, porque si uno solo falla, todo el programa se equivoca. Ver que $t0 con 125 y $t1 con 25 nos daban 150 en el add, y que el lw nos traía el 500 de la memoria y el sw guardaba bien el 125, me dio mucha confianza de que nuestro datapath sí estaba bien hecho.
+
+Este proyecto me enseñó a trabajar en equipo, a tener paciencia cuando algo no compilaba y a no tener miedo de equivocarme, porque cada error nos ayudaba a entender mejor. Ahora siento que ya no solo sé qué es un MIPS, sino que sé cómo se construye y cómo se comprueba que funciona.
